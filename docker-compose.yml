@@ -41,8 +41,8 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: >
       "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_RAW} --partitions ${TOPIC_PARTITIONS} --replication-factor 1 &&
-       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_INDICATORS} --partitions ${TOPIC_PARTITIONS} --replication-factor 1 &&
-       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_DECISIONS} --partitions 1 --replication-factor 1 &&
+       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_METRICS} --partitions ${TOPIC_PARTITIONS} --replication-factor 1 &&
+       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_COMMANDS} --partitions 1 --replication-factor 1 &&
        echo '--- Topic listesi ---' &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list"
     restart: "no"
