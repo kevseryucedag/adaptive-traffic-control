@@ -1,0 +1,26 @@
+# Eşik mantığı parametreleri (PDF Plan §1 önerileri).
+# TASLAK: değerler Kevser ile birlikte kararlaştırılıp normal senaryoda kalibre edilecek (Hafta 3).
+# Spark yalnızca "level" hesaplar; karar kuralları (N, hysteresis, min. aralık) karar servisinde uygulanır.
+
+window:                          # Spark pencere ayarları
+  type: tumbling                 # tumbling | sliding
+  duration_s: 30
+  slide_s: 30                    # sliding seçilirse kayma adımı (ör. 15)
+  watermark_s: 10                # geç gelen kayıtlar için tolerans
+  event_time_field: sim_time     # pencereler SUMO saatine göre (contracts.md'de onaylanacak)
+
+levels:                          # Düşük / Orta / Yüksek yoğunluk eşikleri (Spark kullanır)
+  occupancy_pct:
+    medium: 30                   # >= 30  → orta
+    high: 60                     # >= 60  → yüksek
+  queue_len_veh:
+    medium: 5
+    high: 15
+  combine: max                   # iki göstergeden yüksek olan düzey geçerli
+
+control:                         # Karar servisi kuralları
+  consecutive_high_windows: 3    # N: yüksek düzey N ardışık pencere sürerse plan değişir
+  hysteresis:
+    enter_high_occupancy_pct: 60 # yüksek plana geçiş eşiği
+    exit_high_occupancy_pct: 45  # normal plana dönüş eşiği (daha düşük → titreşim önlenir)
+  min_control_interval_s: 90     # aynı kavşakta iki plan değişikliği arası en az süre
