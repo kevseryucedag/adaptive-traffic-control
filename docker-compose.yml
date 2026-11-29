@@ -97,10 +97,45 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+      
+  # Spark Structured Streaming (tek düğüm, local[*])
+  spark-streaming:
+    build:
+      context: ./spark
+      args:
+        SPARK_IMAGE: ${SPARK_IMAGE}
+        SPARK_VERSION: ${SPARK_VERSION}
+    image: adaptive-traffic/spark-streaming:latest
+    hostname: spark-streaming
+    ports:
+      - "${SPARK_UI_PORT}:4040"   # Spark UI
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL}
+      TOPIC_RAW: ${TOPIC_RAW}
+      TOPIC_METRICS: ${TOPIC_METRICS}
+      CHECKPOINT_DIR: /opt/checkpoints
+    command: >
+      /opt/spark/bin/spark-submit
+      --master ${SPARK_MASTER}
+      --driver-memory ${SPARK_DRIVER_MEMORY}
+      /opt/app/stream_job.py
+    volumes:
+      - spark-checkpoints:/opt/checkpoints
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:4040')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
 
 volumes:
   clickhouse-data:
   grafana-data:
+  spark-checkpoints:
 
 networks:
   default:
