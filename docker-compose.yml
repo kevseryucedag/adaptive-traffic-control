@@ -46,3 +46,35 @@ services:
        echo '--- Topic listesi ---' &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list"
     restart: "no"
+    
+  # ClickHouse: analitik / zaman serisi veritabanı
+  clickhouse:
+    image: ${CLICKHOUSE_IMAGE}
+    hostname: clickhouse
+    ports:
+      - "${CLICKHOUSE_HTTP_PORT}:8123"     # HTTP + Grafana bağlantısı
+      - "${CLICKHOUSE_NATIVE_PORT}:9000"   # native protokol
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user $${CLICKHOUSE_USER} --password $${CLICKHOUSE_PASSWORD} --query 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  clickhouse-data:
+
+networks:
+  default:
+    name: traffic-net
