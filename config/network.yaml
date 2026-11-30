@@ -1,0 +1,26 @@
+# Yol ağı ve kavşak tanımları.
+# ŞABLON: Kişi A (Kevser) seçilen OSM ağına göre doldurur.
+# Farklı bir ağla çalıştırmak için yalnızca bu dosya değiştirilir (modülerlik şartı).
+
+name: TODO                       # ör. izmit-arter
+source: OpenStreetMap
+net_file: sim/network/TODO.net.xml
+additional_files:
+  - sim/network/TODO.tls.add.xml   # sinyal planları (tlLogic programID'leri)
+  - sim/network/TODO.det.add.xml   # E2 dedektörleri
+
+junctions:                       # en az 3 bağlantılı sinyalize kavşak
+  - id: J1                       # sistem içindeki kısa ad
+    tls_id: TODO                 # SUMO trafik ışığı ID'si
+    programs:
+      fixed: "0"                 # sabit zamanlı (baseline)
+      alternatives: [TODO]       # ör. KG-oncelikli, DB-oncelikli, uzun-dongu
+    detectors: [TODO]            # yaklaşım başına E2 dedektör ID'leri
+  - id: J2
+    tls_id: TODO
+    programs: { fixed: "0", alternatives: [TODO] }
+    detectors: [TODO]
+  - id: J3
+    tls_id: TODO
+    programs: { fixed: "0", alternatives: [TODO] }
+    detectors: [TODO]
