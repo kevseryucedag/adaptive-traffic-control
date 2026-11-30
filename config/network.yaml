@@ -13,14 +13,14 @@ junctions:                       # batıdan doğuya, aynı aks üzerinde 3 bağl
   - id: J1                       # Atatürk Bulvarı merkez kavşağı
     tls_id: joinedS_6970924468_6970924476_cluster_2244431229_6970924479_8564365889
     programs:
-      fixed: "0"                 # sabit zamanlı (baseline)
+      fixed: "fixed"                 # sabit zamanlı (baseline)
       alternatives: [TODO]       # Görev 5 / Hafta 2
     detectors: [e2_J1_1, e2_J1_2, e2_J1_3, e2_J1_4]          
   - id: J2                       # Nuri Doğrul Cd. - Yenişehir Cd. - Ankara Cd.
     tls_id: GS_cluster_2244431238_9370023619
-    programs: { fixed: "0", alternatives: [TODO] }
+    programs: { fixed: "fixed", alternatives: [TODO] }
     detectors: [e2_J2_1, e2_J2_2]
   - id: J3                       # Ankara Cd. - Mesudiye Cd.
     tls_id: joinedS_8563103231_8563173428_8563173430_8563173431
-    programs: { fixed: "0", alternatives: [TODO] }
+    programs: { fixed: "fixed", alternatives: [TODO] }
     detectors: [e2_J3_1, e2_J3_2, e2_J3_3, e2_J3_4, e2_J3_5]
