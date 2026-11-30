@@ -1,0 +1,114 @@
+"""
+config/scenarios.yaml'daki ayarlara göre her senaryo ve her seed için
+SUMO rota dosyası (.rou.xml) ve çalıştırma dosyası (.sumocfg) üretir.
+
+Çıktılar: sim/scenarios/<senaryo>/<senaryo>_seed<N>.rou.xml
+          sim/scenarios/<senaryo>/<senaryo>_seed<N>.sumocfg
+
+Kullanım (repo kökünden):
+  python sim/scenarios/generate_routes.py                 # tüm senaryolar
+  python sim/scenarios/generate_routes.py --scenario normal
+
+Gereksinim: SUMO kurulu ve SUMO_HOME tanımlı, PyYAML (pip install pyyaml).
+"""
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def rel(target, start):
+    """Yolu .sumocfg dosyasına göre göreli ve '/' ayraçlı yazar (Windows ve Linux'ta aynı çalışır)."""
+    return os.path.relpath(target, start).replace("\\", "/")
+
+
+def write_sumocfg(cfg_path, net, routes, additionals, end, seed):
+    d = cfg_path.parent
+    add = ",".join(rel(a, d) for a in additionals)
+    add_line = f'        <additional-files value="{add}"/>\n' if add else ""
+    cfg_path.write_text(
+        "<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->\n"
+        "<configuration>\n"
+        "    <input>\n"
+        f'        <net-file value="{rel(net, d)}"/>\n'
+        f'        <route-files value="{routes.name}"/>\n'
+        f"{add_line}"
+        "    </input>\n"
+        "    <time>\n"
+        '        <begin value="0"/>\n'
+        f'        <end value="{end}"/>\n'
+        "    </time>\n"
+        "    <random_number>\n"
+        f'        <seed value="{seed}"/>\n'
+        "    </random_number>\n"
+        "    <report>\n"
+        '        <no-step-log value="true"/>\n'
+        '        <duration-log.statistics value="true"/>\n'
+        "    </report>\n"
+        "</configuration>\n",
+        encoding="utf-8",
+    )
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--scenario", help="sadece bu senaryoyu üret (varsayılan: hepsi)")
+    p.add_argument("--scenarios-yaml", default=str(ROOT / "config/scenarios.yaml"))
+    p.add_argument("--network-yaml", default=str(ROOT / "config/network.yaml"))
+    a = p.parse_args()
+
+    sumo_home = os.environ.get("SUMO_HOME")
+    if not sumo_home:
+        sys.exit("SUMO_HOME tanımlı değil.")
+    random_trips = Path(sumo_home) / "tools" / "randomTrips.py"
+
+    sc = yaml.safe_load(Path(a.scenarios_yaml).read_text(encoding="utf-8"))
+    nw = yaml.safe_load(Path(a.network_yaml).read_text(encoding="utf-8"))
+
+    net = ROOT / nw["net_file"]
+    # Henüz oluşturulmamış ek dosyalar (ör. sinyal planları) atlanır
+    additionals = [ROOT / f for f in nw.get("additional_files", []) if (ROOT / f).exists()]
+    missing = [f for f in nw.get("additional_files", []) if not (ROOT / f).exists()]
+    for f in missing:
+        print(f"Not: {f} henüz yok, .sumocfg'ye eklenmedi.")
+
+    names = [a.scenario] if a.scenario else list(sc["scenarios"])
+    for name in names:
+        s = sc["scenarios"][name]
+        out_dir = ROOT / "sim" / "scenarios" / name
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for seed in sc["seeds"]:
+            base = out_dir / f"{name}_seed{seed}"
+            routes = base.with_suffix(".rou.xml")
+            trips = base.with_suffix(".trips.xml")
+            cmd = [
+                sys.executable, str(random_trips),
+                "-n", str(net), "-o", str(trips), "-r", str(routes),
+                "--seed", str(seed), "-b", "0", "-e", str(sc["duration_s"]),
+                "-p", str(s["period_s"]),
+                "--fringe-factor", str(s["fringe_factor"]),
+                "--min-distance", str(s["min_distance_m"]),
+                "--vehicle-class", "passenger", "--validate", "--remove-loops",
+                "--prefix", f"{name}_",
+                "--trip-attributes", 'departLane="best" departSpeed="max"',
+            ]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            if r.returncode != 0:
+                print(r.stdout[-2000:], r.stderr[-2000:])
+                sys.exit(f"randomTrips başarısız: {name} seed {seed}")
+            trips.unlink(missing_ok=True)
+            # randomTrips'in yan ürünü olan .alt.xml dosyası gerekmez
+            base.with_suffix(".rou.alt.xml").unlink(missing_ok=True)
+            Path(str(routes).replace(".rou.xml", ".rou.alt.xml")).unlink(missing_ok=True)
+            write_sumocfg(base.with_suffix(".sumocfg"), net, routes, additionals, sc["duration_s"], seed)
+            n = routes.read_text(encoding="utf-8").count("<vehicle ")
+            print(f"{name} seed {seed}: {n} araç -> {routes.relative_to(ROOT).as_posix()}")
+
+
+if __name__ == "__main__":
+    main()
