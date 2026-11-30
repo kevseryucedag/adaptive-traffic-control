@@ -1,0 +1,13 @@
+# Trafik senaryoları (proje dokümanı Bölüm 3 ve 7).
+# Rota dosyaları sim/scenarios/generate_routes.py ile bu ayarlardan üretilir.
+# Aynı seed'in rota dosyası hem sabit zamanlı hem adaptif kontrolde kullanılır (adil karşılaştırma).
+
+seeds: [11, 22, 33]              # her senaryo en az 3 farklı tohumla çalıştırılır
+duration_s: 3600                 # simülasyon süresi (her iki kontrol yönteminde aynı)
+
+scenarios:
+  normal:
+    description: Normal trafik - ağ genelinde dengeli, sentetik talep
+    period_s: 12                 # ortalama araç üretim aralığı (12 sn ≈ saatte 300 araç)
+    fringe_factor: 10            # araçlar çoğunlukla ağ kenarlarından girip çıkar (geçiş trafiği)
+    min_distance_m: 300          # bundan kısa yolculuk üretilmez
