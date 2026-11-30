@@ -3,7 +3,7 @@
     <input>
         <net-file value="../../network/inegol.net.xml"/>
         <route-files value="normal_seed33.rou.xml"/>
-        <additional-files value="../../network/inegol.det.add.xml"/>
+        <additional-files value="../../network/inegol.tls.add.xml,../../network/inegol.det.add.xml"/>
     </input>
     <time>
         <begin value="0"/>

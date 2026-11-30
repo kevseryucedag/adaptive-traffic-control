@@ -13,6 +13,7 @@ Gereksinim: SUMO kurulu ve SUMO_HOME tanımlı, PyYAML (pip install pyyaml).
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,18 @@ ROOT = Path(__file__).resolve().parents[2]
 def rel(target, start):
     """Yolu .sumocfg dosyasına göre göreli ve '/' ayraçlı yazar (Windows ve Linux'ta aynı çalışır)."""
     return os.path.relpath(target, start).replace("\\", "/")
+
+
+def strip_generated_header(path):
+    """randomTrips/duarouter'ın eklediği "generated on <tarih>" yorumlarını siler.
+    Bu yorumlar üretim zamanını ve bilgisayara özel tam dosya yollarını içerir; silinmezse
+    aynı seed her çalıştırmada farklı dosya üretmiş gibi görünür (git'te sahte değişiklik)."""
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r"<!-- generated on .*?-->\s*", "", text, flags=re.DOTALL)
+    text = text.replace('<?xml version="1.0" encoding="UTF-8"?>\n',
+                        '<?xml version="1.0" encoding="UTF-8"?>\n'
+                        "<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->\n", 1)
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def write_sumocfg(cfg_path, net, routes, additionals, end, seed):
@@ -102,6 +115,7 @@ def main():
                 print(r.stdout[-2000:], r.stderr[-2000:])
                 sys.exit(f"randomTrips başarısız: {name} seed {seed}")
             trips.unlink(missing_ok=True)
+            strip_generated_header(routes)
             # randomTrips'in yan ürünü olan .alt.xml dosyası gerekmez
             base.with_suffix(".rou.alt.xml").unlink(missing_ok=True)
             Path(str(routes).replace(".rou.xml", ".rou.alt.xml")).unlink(missing_ok=True)
