@@ -1,0 +1,14 @@
+<!-- make_detectors.py ile üretildi; elle düzenlemeyin, betiği yeniden çalıştırın -->
+<additional>
+    <laneAreaDetector id="e2_J1_1" lanes="-922968931#2_0 -922968931#1_0 951309036_0 214913820_0" pos="27.82" endPos="60.42" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | İstiklal Caddesi | 100 m -->
+    <laneAreaDetector id="e2_J1_2" lanes="-215025156#1_0 -215025156#0_0 951307839_0" pos="52.59" endPos="7.39" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | - | 100 m -->
+    <laneAreaDetector id="e2_J1_3" lanes="748913018-AddedOffRampEdge_1 951307840_0" pos="18.34" endPos="23.95" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | - | 100 m -->
+    <laneAreaDetector id="e2_J1_4" lanes="-664650055#0_0 951307847_0" pos="52.79" endPos="45.27" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | Nuri Doğrul Caddesi | 100 m -->
+    <laneAreaDetector id="e2_J2_1" lanes="922425078_0 1015837460#0_0 1015837460#2_0 1015837461#0_0" pos="5.65" endPos="31.43" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J2 | Nuri Doğrul Caddesi | 100 m -->
+    <laneAreaDetector id="e2_J2_2" lanes="664650055#4_0 664650055#5_0 1015837463_0 1015837469#0_0 215027913#0_0" pos="26.11" endPos="22.26" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J2 | Nuri Doğrul Caddesi | 100 m -->
+    <laneAreaDetector id="e2_J3_1" lanes="215020100#0_0 215020100#1_0" pos="42.81" endPos="68.58" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | Aygen Sokak | 100 m -->
+    <laneAreaDetector id="e2_J3_2" lanes="659276992#4_0 659276992#5_0 659276992#7_0 659276992#8_0 922425075_0" pos="40.67" endPos="11.78" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | Mesudiye Caddesi | 100 m -->
+    <laneAreaDetector id="e2_J3_3" lanes="215027888#1_0 215027888#2_0 215027888#3_0 215027888#4_0 215027888#5_0 215027888#6_0 215027888#7_0 215027888#8_0 922425076_0" pos="37.93" endPos="28.64" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | - | 100 m -->
+    <laneAreaDetector id="e2_J3_4" lanes="1015837462_0 -1015837460#2_0 -1015837460#0_0 922425079_0" pos="8.99" endPos="27.53" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | - | 100 m -->
+    <laneAreaDetector id="e2_J3_5" lanes="666312397#6_0 666312397#7_0 666312397#8_0 922429762_0" pos="0.49" endPos="30.47" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | Ankara Caddesi | 100 m -->
+</additional>

@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SUMO simülasyon çıktıları
+e2_output.xml
