@@ -23,7 +23,7 @@ Analiz (Spark) ve kontrol (karar servisi) katmanları ayrıdır; kontrol kararla
 
 ## Kurulum ve çalıştırma
 
-````bash
+```bash
 # Repoyu klonlayın (GitHub'daki "Code" butonundaki adres)
 git clone <repo-adresi>
 cd adaptive-traffic-control
