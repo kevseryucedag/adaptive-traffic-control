@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-11-30 21:05:32.535321 by Eclipse SUMO tlsCycleAdaptation.py v1_28_0+0000-daf91b55789
+<configuration>
+    <net-file value="sim/network/inegol.net.xml"/>
+    <output-file value="sim/network/inegol.tls.add.xml"/>
+    <route-files value="sim/scenarios/normal/normal_seed11.rou.xml"/>
+    <min-green value="10"/>
+    <min-cycle value="60"/>
+    <program value="fixed"/>
+</configuration>
+-->
+
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <tlLogic id="GS_cluster_2244431238_9370023619" type="static" programID="fixed" offset="0">
+        <phase duration="52" state="GGrrrrGGgg"/>
+        <phase duration="4" state="yyrrrrGyyy"/>
+        <phase duration="10" state="rrGGGgGrrr"/>
+        <phase duration="4" state="rryyyyGrrr"/>
+    </tlLogic>
+    <tlLogic id="joinedS_6970924468_6970924476_cluster_2244431229_6970924479_8564365889" type="static" programID="fixed" offset="0">
+        <phase duration="16" state="rrGGGGgGrrrrrrrrrGGG"/>
+        <phase duration="4" state="rryyyyyGrrrrrrrrryyy"/>
+        <phase duration="23" state="GGrrrrrGGGrrrGGGGrrr"/>
+        <phase duration="4" state="yyrrrrryyyrrrGGGGrrr"/>
+        <phase duration="10" state="rrGGrrrrrrGGGGGGGrrr"/>
+        <phase duration="4" state="rrGGrrrrrryyyyyyyrrr"/>
+    </tlLogic>
+    <tlLogic id="joinedS_8563103231_8563173428_8563173430_8563173431" type="static" programID="fixed" offset="0">
+        <phase duration="10" state="GGGrrrrrrGGrrrGGGrrr"/>
+        <phase duration="4" state="yyyrrrrrrGGrrrGGGrrr"/>
+        <phase duration="10" state="rrrGGGrrrGGrrrGGGrrr"/>
+        <phase duration="4" state="rrryyyrrryyrrryyyrrr"/>
+        <phase duration="10" state="rrrrrrGrrrrrrrrrrrrr"/>
+        <phase duration="4" state="rrrrrryrrrrrrrrrrrrr"/>
+        <phase duration="11" state="rrrrrrrGGrrrrrrrrrrr"/>
+        <phase duration="4" state="rrrrrrryyrrrrrrrrrrr"/>
+        <phase duration="10" state="rrrrrrrrrGGGGGrrrrrr"/>
+        <phase duration="4" state="rrrrrrrrrGGyyyrrrrrr"/>
+        <phase duration="10" state="rrrrrrrrrGGrrrrrrGGG"/>
+        <phase duration="4" state="rrrrrrrrrGGrrrrrryyy"/>
+    </tlLogic>
+</additional>
