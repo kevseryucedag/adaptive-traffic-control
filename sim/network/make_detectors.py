@@ -10,35 +10,33 @@ kullanışsız uzunluklarda kalıyordu. Bu betik:
   3. Başka bir sinyalize kavşağa ulaşınca durur (dedektörler kavşaklar arasında karışmaz),
   4. Binek araçların giremediği şeritleri (yaya, servis, bisiklet yolu) atlar.
 
-Sadece Python standart kütüphanesini kullanır (sumolib gerekmez).
+Ağ dosyası, çıktı dosyası, dedektör uzunluğu ve ölçüm aralığı config/network.yaml'dan okunur;
+farklı bir ağ için yalnızca o dosya değiştirilir (proje dokümanı Bölüm 4, modülerlik).
+Gereksinim: PyYAML (sumolib gerekmez).
 
 Kullanım (repo kökünden):
   python sim/network/make_detectors.py
-  python sim/network/make_detectors.py --length 100 --freq 30
 """
 import argparse
-import re
 import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+import yaml
 
-def read_aliases(network_yaml):
-    """config/network.yaml içindeki 'id: J1' / 'tls_id: ...' çiftlerini okur (PyYAML gerektirmez)."""
-    aliases = {}
-    if not Path(network_yaml).exists():
-        return aliases
-    current = None
-    for line in Path(network_yaml).read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\s*-\s*id:\s*([^\s#]+)", line)
-        if m:
-            current = m.group(1)
-            continue
-        m = re.match(r"\s*tls_id:\s*([^\s#]+)", line)
-        if m and current:
-            aliases[m.group(1)] = current
-    return aliases
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_network(network_yaml):
+    """config/network.yaml'ı okur; ağ dosyasını, dedektör dosyasını ve kavşak adlarını döndürür."""
+    nw = yaml.safe_load(Path(network_yaml).read_text(encoding="utf-8"))
+    det_files = [f for f in nw.get("additional_files", []) if f.endswith(".det.add.xml")]
+    if len(det_files) != 1:
+        sys.exit("network.yaml additional_files içinde tam olarak bir .det.add.xml dosyası olmalı.")
+    aliases = {j["tls_id"]: j["id"] for j in nw["junctions"]}
+    gen = nw.get("generation", {}).get("detectors", {})
+    return ROOT / nw["net_file"], ROOT / det_files[0], aliases, gen
 
 
 def pick_predecessor(cands, lane, edges, lane_edge, lane_len):
@@ -64,16 +62,15 @@ def pick_predecessor(cands, lane, edges, lane_edge, lane_len):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--net", default="sim/network/inegol.net.xml")
-    p.add_argument("--out", default="sim/network/inegol.det.add.xml")
-    p.add_argument("--network-yaml", default="config/network.yaml")
-    p.add_argument("--length", type=float, default=100.0, help="hedef dedektör uzunluğu (m)")
-    p.add_argument("--freq", type=int, default=30, help="ölçüm aralığı (sn)")
-    p.add_argument("--results", default="e2_output.xml", help="SUMO'nun ölçüm yazacağı dosya")
+    p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
     a = p.parse_args()
+    net_path, out_path, aliases, gen = load_network(a.network_yaml)
+    length = float(gen.get("length_m", 100))
+    freq = int(gen.get("freq_s", 30))
+    results = gen.get("results_file", "e2_output.xml")
     sys.stdout.reconfigure(errors="replace")  # Windows konsolunda Türkçe karakter hatası olmasın
 
-    root = ET.parse(a.net).getroot()
+    root = ET.parse(net_path).getroot()
 
     edges, lane_len, lane_edge, passenger_ok = {}, {}, {}, {}
     for e in root.findall("edge"):
@@ -102,7 +99,6 @@ def main():
             tls_lanes[c.get("tl")].add(src)
             tls_nodes[c.get("tl")].add(edges[f].get("to"))
 
-    aliases = read_aliases(a.network_yaml)
     lines, summary, skipped = [], defaultdict(list), []
 
     for tl in sorted(tls_lanes, key=lambda x: aliases.get(x, x)):
@@ -118,7 +114,7 @@ def main():
                 skipped.append((alias, lane, edge.get("name", "") or "-"))
                 continue
             path, total = [lane], lane_len[lane]
-            while total < a.length:
+            while total < length:
                 prev = pick_predecessor(preds.get(path[0], []), path[0], edges, lane_edge, lane_len)
                 if prev is None:
                     break
@@ -132,7 +128,7 @@ def main():
             if any(edges[lane_edge[x]].get("from") in tls_nodes[tl] for x in path):
                 continue
             first_len = lane_len[path[0]]
-            pos = max(0.0, total - a.length) if total > a.length else 0.0
+            pos = max(0.0, total - length) if total > length else 0.0
             covered = total - pos
             n += 1
             name = edge.get("name", "") or "-"
@@ -140,7 +136,7 @@ def main():
             lines.append(
                 f'    <laneAreaDetector id="{det_id}" lanes="{" ".join(path)}" '
                 f'pos="{pos:.2f}" endPos="{lane_len[path[-1]]:.2f}" '
-                f'freq="{a.freq}" file="{a.results}" friendlyPos="true"/>'
+                f'freq="{freq}" file="{results}" friendlyPos="true"/>'
                 f'  <!-- {alias} | {name} | {covered:.0f} m -->'
             )
             summary[alias].append((det_id, name, covered, len(path)))
@@ -148,9 +144,9 @@ def main():
 
     out = ["<!-- make_detectors.py ile üretildi; elle düzenlemeyin, betiği yeniden çalıştırın -->",
            "<additional>"] + lines + ["</additional>", ""]
-    Path(a.out).write_text("\n".join(out), encoding="utf-8")
+    out_path.write_text("\n".join(out), encoding="utf-8", newline="\n")
 
-    print(f"{sum(len(v) for v in summary.values())} dedektör yazıldı -> {a.out}\n")
+    print(f"{sum(len(v) for v in summary.values())} dedektör yazıldı -> {out_path.relative_to(ROOT).as_posix()}\n")
     for alias, items in summary.items():
         print(f"{alias}:")
         for det_id, name, covered, k in items:
