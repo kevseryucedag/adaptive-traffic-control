@@ -1,47 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<!-- generated on 2026-11-30 20:32:18.430635 by Eclipse SUMO randomTrips.py v1_28_0+0000-daf91b55789
-<configuration>
-    <net-file value="C:\Users\DELL\Desktop\adaptive-traffic-control\sim\network\inegol.net.xml"/>
-    <output-trip-file value="C:\Users\DELL\Desktop\adaptive-traffic-control\sim\scenarios\normal\normal_seed11.trips.xml"/>
-    <route-file value="C:\Users\DELL\Desktop\adaptive-traffic-control\sim\scenarios\normal\normal_seed11.rou.xml"/>
-    <prefix value="normal_"/>
-    <trip-attributes value="departLane=&quot;best&quot; departSpeed=&quot;max&quot;"/>
-    <vehicle-class value="passenger"/>
-    <fringe-factor value="10"/>
-    <seed value="11"/>
-    <min-distance value="300.0"/>
-    <remove-loops value="True"/>
-    <period value="12.0"/>
-</configuration>
--->
-
-<!-- generated on 2026-11-30T20:32:18.306154+03:00 by Eclipse SUMO duarouter 1.28.0
-<duarouterConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/duarouterConfiguration.xsd">
-
-    <input>
-        <net-file value="C:\Users\DELL\Desktop\adaptive-traffic-control\sim\network\inegol.net.xml"/>
-        <route-files value="C:\Users\DELL\Desktop\adaptive-traffic-control\sim\scenarios\normal\normal_seed11.trips.xml"/>
-    </input>
-
-    <output>
-        <output-file value="C:\Users\DELL\Desktop\adaptive-traffic-control\sim\scenarios\normal\normal_seed11.rou.xml"/>
-        <alternatives-output value="NUL"/>
-    </output>
-
-    <processing>
-        <remove-loops value="true"/>
-        <routing-threads value="10"/>
-    </processing>
-
-    <report>
-        <no-warnings value="true"/>
-        <ignore-errors value="true"/>
-        <no-step-log value="true"/>
-    </report>
-
-</duarouterConfiguration>
--->
+<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->
 
 <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
     <vType id="normal__passenger" vClass="passenger"/>
