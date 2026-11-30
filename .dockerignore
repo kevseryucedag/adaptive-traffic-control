@@ -1,0 +1,8 @@
+# Repo kökünden yapılan Docker build'lerine gönderilmeyecek dosyalar
+.git
+.github
+.env
+**/__pycache__
+**/*.pyc
+**/e2_output.xml
+docs/
