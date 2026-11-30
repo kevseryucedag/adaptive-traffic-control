@@ -46,7 +46,7 @@ services:
        echo '--- Topic listesi ---' &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list"
     restart: "no"
-    
+
   # ClickHouse: analitik / zaman serisi veritabanı
   clickhouse:
     image: ${CLICKHOUSE_IMAGE}
@@ -71,7 +71,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
-      
+
   # Grafana: gerçek zamanlı dashboard
   grafana:
     image: ${GRAFANA_IMAGE}
@@ -97,7 +97,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-      
+
   # Spark Structured Streaming (tek düğüm, local[*])
   spark-streaming:
     build:
@@ -114,6 +114,7 @@ services:
       TOPIC_RAW: ${TOPIC_RAW}
       TOPIC_METRICS: ${TOPIC_METRICS}
       CHECKPOINT_DIR: /opt/checkpoints
+      CONFIG_DIR: /opt/config
     command: >
       /opt/spark/bin/spark-submit
       --master ${SPARK_MASTER}
@@ -121,6 +122,7 @@ services:
       /opt/app/stream_job.py
     volumes:
       - spark-checkpoints:/opt/checkpoints
+      - ./config:/opt/config:ro
     depends_on:
       kafka-init:
         condition: service_completed_successfully

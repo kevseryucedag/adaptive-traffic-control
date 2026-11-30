@@ -1,0 +1,29 @@
+# Kafka topic tanımları.
+# Topic ADLARI .env'den gelir (tek kaynak); kod bu dosyayı okurken ${...} değerlerini ortamdan doldurur.
+
+bootstrap_servers: ${KAFKA_BOOTSTRAP_INTERNAL}
+
+topics:
+  raw:
+    name: ${TOPIC_RAW}
+    partitions: ${TOPIC_PARTITIONS}
+    key: junction_id            # aynı kavşağın kayıtları aynı partition'a gider (sıra korunur)
+    producer: sumo-producer
+    consumers: [spark-streaming]
+    description: SUMO'dan TraCI ile okunan ham kavşak/şerit/dedektör kayıtları (t0 damgalı)
+
+  metrics:
+    name: ${TOPIC_METRICS}
+    partitions: ${TOPIC_PARTITIONS}
+    key: junction_id
+    producer: spark-streaming
+    consumers: [decision-service]
+    description: Pencere bazlı kavşak göstergeleri ve düşük/orta/yüksek düzey etiketi (t1 damgalı)
+
+  commands:
+    name: ${TOPIC_COMMANDS}
+    partitions: 1                # komut sırası tek partition'da korunur
+    key: junction_id
+    producer: decision-service
+    consumers: [sumo-producer]
+    description: Sinyal planı değiştirme komutları (t2 damgalı); sim runner uygular (t3)
