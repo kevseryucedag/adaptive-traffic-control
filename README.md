@@ -24,7 +24,8 @@ Analiz (Spark) ve kontrol (karar servisi) katmanları ayrıdır; kontrol kararla
 ## Kurulum ve çalıştırma
 
 ```bash
-git clone https://github.com/kevseryucedag/adaptive-traffic-control.git
+# Repoyu klonlayın (GitHub'daki "Code" butonundaki adres)
+git clone <repo-adresi>
 cd adaptive-traffic-control
 
 # Ayar dosyasını oluştur (Windows PowerShell: Copy-Item .env.example .env)

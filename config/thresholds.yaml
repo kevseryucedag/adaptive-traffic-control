@@ -1,5 +1,5 @@
 # Eşik mantığı parametreleri (PDF Plan §1 önerileri).
-# TASLAK: değerler Kevser ile birlikte kararlaştırılıp normal senaryoda kalibre edilecek (Hafta 3).
+# TASLAK: değerler ekipçe kararlaştırılıp normal senaryoda kalibre edilecek (Hafta 3).
 # Spark yalnızca "level" hesaplar; karar kuralları (N, hysteresis, min. aralık) karar servisinde uygulanır.
 
 window:                          # Spark pencere ayarları

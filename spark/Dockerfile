@@ -1,8 +1,9 @@
 # Spark imajı + Kafka bağlayıcı jar'ları (çalışırken internetten indirmesin diye imaja gömülür)
-ARG SPARK_IMAGE
+# Varsayılanlar .env'deki değerlerle aynı; compose build sırasında .env'den gelen değer kullanılır.
+ARG SPARK_IMAGE=apache/spark:3.5.5-scala2.12-java17-python3-ubuntu
 FROM ${SPARK_IMAGE}
 
-ARG SPARK_VERSION
+ARG SPARK_VERSION=3.5.5
 ARG SCALA_VERSION=2.12
 ARG KAFKA_CLIENTS_VERSION=3.4.1
 ARG COMMONS_POOL_VERSION=2.11.1
