@@ -12,11 +12,11 @@ sinyalize kavşak" şartını karşılar.
 
 | Kısa ad | Konum | OSM sinyal noktası | Yaklaşık konum (enlem, boylam) | SUMO trafik ışığı ID |
 |---|---|---|---|---|
-| K1 | Atatürk Bulvarı merkez kavşağı | 6970924476 | 40.08011, 29.50982 | `joinedS_6970924468_6970924476_cluster_2244431229_6970924479_8564365889` |
-| K2 | Nuri Doğrul Cd. – Yenişehir Cd. – Ankara Cd. | 14231502453 | 40.07990, 29.51424 | `GS_cluster_2244431238_9370023619` |
-| K3 | Ankara Cd. – Mesudiye Cd. | 8563173428 | 40.07985, 29.51715 | `joinedS_8563103231_8563173428_8563173430_8563173431` |
+| J1 | Atatürk Bulvarı merkez kavşağı | 6970924476 | 40.08011, 29.50982 | `joinedS_6970924468_6970924476_cluster_2244431229_6970924479_8564365889` |
+| J2 | Nuri Doğrul Cd. – Yenişehir Cd. – Ankara Cd. | 14231502453 | 40.07990, 29.51424 | `GS_cluster_2244431238_9370023619` |
+| J3 | Ankara Cd. – Mesudiye Cd. | 8563173428 | 40.07985, 29.51715 | `joinedS_8563103231_8563173428_8563173430_8563173431` |
 
-Kavşaklar arası yaklaşık mesafe: K1 → K2 ≈ 380 m, K2 → K3 ≈ 250 m.
+Kavşaklar arası yaklaşık mesafe: J1 → J2 ≈ 380 m, J2 → J3 ≈ 250 m.
 
 ## Harita alanı (bounding box)
 
@@ -58,4 +58,4 @@ Kullanılan başlıca ayarlar:
 | `--output.street-names` | Sokak adlarını ağa yazar (görselleştirme ve rapor için) |
 
 Ağ doğrulaması: Üretilen ağda tam olarak 3 trafik ışığı bulunmaktadır ve bunlar
-yukarıdaki K1, K2, K3 kavşaklarına karşılık gelir (sumo-gui → Locate → TLS ile kontrol edilmiştir).
+yukarıdaki J1, J2, J3 kavşaklarına karşılık gelir (sumo-gui → Locate → TLS ile kontrol edilmiştir).
