@@ -1,26 +1,26 @@
 # Yol ağı ve kavşak tanımları.
-# ŞABLON: Kişi A (Kevser) seçilen OSM ağına göre doldurur.
 # Farklı bir ağla çalıştırmak için yalnızca bu dosya değiştirilir (modülerlik şartı).
+# Konum ayrıntıları: docs/location.md
 
-name: TODO                       # ör. izmit-arter
+name: inegol-nuridogrul-ankara
 source: OpenStreetMap
-net_file: sim/network/TODO.net.xml
+net_file: sim/network/inegol.net.xml
 additional_files:
-  - sim/network/TODO.tls.add.xml   # sinyal planları (tlLogic programID'leri)
-  - sim/network/TODO.det.add.xml   # E2 dedektörleri
+  - sim/network/inegol.tls.add.xml   # sinyal planları (tlLogic programID'leri) - Görev 5
+  - sim/network/inegol.det.add.xml   # E2 dedektörleri - Görev 3
 
-junctions:                       # en az 3 bağlantılı sinyalize kavşak
-  - id: J1                       # sistem içindeki kısa ad
-    tls_id: TODO                 # SUMO trafik ışığı ID'si
+junctions:                       # batıdan doğuya, aynı aks üzerinde 3 bağlantılı sinyalize kavşak
+  - id: J1                       # Atatürk Bulvarı merkez kavşağı
+    tls_id: joinedS_6970924468_6970924476_cluster_2244431229_6970924479_8564365889
     programs:
       fixed: "0"                 # sabit zamanlı (baseline)
-      alternatives: [TODO]       # ör. KG-oncelikli, DB-oncelikli, uzun-dongu
-    detectors: [TODO]            # yaklaşım başına E2 dedektör ID'leri
-  - id: J2
-    tls_id: TODO
+      alternatives: [TODO]       # Görev 5 / Hafta 2
+    detectors: [TODO]            # Görev 3
+  - id: J2                       # Nuri Doğrul Cd. - Yenişehir Cd. - Ankara Cd.
+    tls_id: GS_cluster_2244431238_9370023619
     programs: { fixed: "0", alternatives: [TODO] }
     detectors: [TODO]
-  - id: J3
-    tls_id: TODO
+  - id: J3                       # Ankara Cd. - Mesudiye Cd.
+    tls_id: joinedS_8563103231_8563173428_8563173430_8563173431
     programs: { fixed: "0", alternatives: [TODO] }
     detectors: [TODO]
