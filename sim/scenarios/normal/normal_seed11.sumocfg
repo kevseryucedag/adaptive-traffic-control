@@ -1,0 +1,19 @@
+<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->
+<configuration>
+    <input>
+        <net-file value="../../network/inegol.net.xml"/>
+        <route-files value="normal_seed11.rou.xml"/>
+        <additional-files value="../../network/inegol.det.add.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+    <random_number>
+        <seed value="11"/>
+    </random_number>
+    <report>
+        <no-step-log value="true"/>
+        <duration-log.statistics value="true"/>
+    </report>
+</configuration>
