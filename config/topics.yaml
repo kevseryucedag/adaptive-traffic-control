@@ -35,3 +35,11 @@ topics:
     producer: sumo-producer
     consumers: [clickhouse]
     description: SUMO'da uygulanan komutlar (t3 damgalı); uçtan uca gecikme ölçümünün bitişi
+    
+  spark_progress:
+    name: ${TOPIC_SPARK_PROGRESS}
+    partitions: 1
+    key: run_id
+    producer: spark-streaming
+    consumers: [clickhouse]
+    description: Spark mikro-batch ilerleme bilgisi; işlenen kayıt/saniye sistem metriği

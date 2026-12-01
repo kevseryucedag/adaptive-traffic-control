@@ -11,6 +11,7 @@ for f in /clickhouse/sql/*.sql; do
       -e "s|{{TOPIC_METRICS}}|${TOPIC_METRICS}|g" \
       -e "s|{{TOPIC_COMMANDS}}|${TOPIC_COMMANDS}|g" \
       -e "s|{{TOPIC_APPLIED}}|${TOPIC_APPLIED}|g" \
+      -e "s|{{TOPIC_SPARK_PROGRESS}}|${TOPIC_SPARK_PROGRESS}|g" \
       "$f" \
   | clickhouse-client --host "${CLICKHOUSE_HOST}" --user "${CLICKHOUSE_USER}" \
       --password "${CLICKHOUSE_PASSWORD}" --database "${CLICKHOUSE_DB}" --multiquery

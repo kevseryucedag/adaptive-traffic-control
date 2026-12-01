@@ -19,7 +19,7 @@ ADD --chmod=644 ${MAVEN}/org/apache/commons/commons-pool2/${COMMONS_POOL_VERSION
 # Streaming checkpoint klasörü (spark kullanıcısı yazabilsin)
 RUN mkdir -p /opt/checkpoints && chown -R spark:spark /opt/checkpoints
 # config/*.yaml dosyalarını okumak için
-RUN pip install --no-cache-dir pyyaml==6.0.2
+RUN pip install --no-cache-dir pyyaml==6.0.2 kafka-python==2.0.2
 COPY app /opt/app
 WORKDIR /opt/app
 USER spark
