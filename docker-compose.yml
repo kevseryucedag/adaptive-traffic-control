@@ -139,6 +139,9 @@ services:
       TOPIC_METRICS: ${TOPIC_METRICS}
       CHECKPOINT_DIR: /opt/checkpoints
       CONFIG_DIR: /opt/config
+      RUN_ID: ${RUN_ID:-}                              # boşsa her başlatmada yeni dev-<zaman> checkpoint'i
+      SPARK_TRIGGER_S: ${SPARK_TRIGGER_S}
+      SPARK_SHUFFLE_PARTITIONS: ${SPARK_SHUFFLE_PARTITIONS}
     command: >
       /opt/spark/bin/spark-submit
       --master ${SPARK_MASTER}
