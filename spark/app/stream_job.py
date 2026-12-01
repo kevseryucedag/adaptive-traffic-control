@@ -21,12 +21,20 @@ Ortam değişkenleri:
                     Verilmezse her başlatmada yeni bir "dev-<zaman>" klasörü kullanılır.
   SPARK_TRIGGER_S   Mikro-batch aralığı (sn), varsayılan 1
   SPARK_SHUFFLE_PARTITIONS  varsayılan 4 (tek düğümde düşük tutmak gecikmeyi azaltır)
+  TOPIC_SPARK_PROGRESS      Mikro-batch ilerleme bilgisinin yazılacağı topic (işlenen kayıt/saniye ölçümü)
+
+İşlenen kayıt/saniye (proje dokümanı Bölüm 8, sistem metriği): Spark'ın her mikro-batch için ürettiği
+ilerleme bilgisi (StreamingQueryProgress) TOPIC_SPARK_PROGRESS'e yazılır; ClickHouse spark_progress
+tablosuna Kafka Engine ile alır (docs/contracts.md Bölüm 12).
 """
+import json
 import os
 import time
+from datetime import datetime
 from pathlib import Path
 
 import yaml
+from kafka import KafkaProducer
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (DoubleType, IntegerType, LongType, StringType,
@@ -41,6 +49,7 @@ CONFIG_DIR = Path(os.environ.get("CONFIG_DIR", "/opt/config"))
 RUN_ID = os.environ.get("RUN_ID") or time.strftime("dev-%Y%m%dT%H%M%S")
 TRIGGER_S = float(os.environ.get("SPARK_TRIGGER_S", "1"))
 SHUFFLE_PARTITIONS = os.environ.get("SPARK_SHUFFLE_PARTITIONS", "4")
+TOPIC_SPARK_PROGRESS = os.environ["TOPIC_SPARK_PROGRESS"]
 
 TH = yaml.safe_load((CONFIG_DIR / "thresholds.yaml").read_text(encoding="utf-8"))
 NW = yaml.safe_load((CONFIG_DIR / "network.yaml").read_text(encoding="utf-8"))
@@ -91,6 +100,64 @@ def level_index(value_col, thresholds):
 def weighted(num, den):
     """Araç ağırlıklı ortalama; ağırlık 0 ise null (contracts: ölçüm yoksa null)."""
     return F.when(den > 0, num / den)
+
+
+def iso_to_epoch_ms(value):
+    """Spark'ın ISO-8601 zamanını ('2026-12-01T18:42:01.123Z') epoch ms'ye çevirir."""
+    if not value:
+        return None
+    return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000)
+
+
+def end_offsets(p):
+    """İlerleme bilgisindeki Kafka bitiş offset'leri: {(topic, bölüm): offset}."""
+    out = {}
+    for src in p.get("sources") or []:
+        end = src.get("endOffset")
+        end = json.loads(end) if isinstance(end, str) and end else end
+        if not isinstance(end, dict):
+            continue
+        for topic, parts in end.items():
+            for part, off in (parts or {}).items():
+                if isinstance(off, int) and off >= 0:
+                    out[(topic, part)] = off
+    return out
+
+
+def rows_between(prev_end, end):
+    """İki ardışık batch arasında Kafka'dan okunan kayıt sayısı (bitiş offset'lerinin farkı).
+
+    Spark'ın batch içi numInputRows / startOffset değerleri foreachBatch + zincirli durumlu sorguda
+    veriyi okuyan batch için 0 raporlanabiliyor (bu projede gözlendi). Ardışık bitiş offset'lerinin
+    farkı ise Kafka'daki okuma konumunun gerçek ilerlemesini verir.
+    """
+    if prev_end is None:
+        return 0                                       # ilk batch: karşılaştırılacak önceki konum yok
+    return sum(max(0, off - prev_end[k]) for k, off in end.items() if k in prev_end)
+
+
+def progress_record(p, prev_ts_ms, rows):
+    """StreamingQueryProgress (dict) -> spark.progress mesajı (docs/contracts.md Bölüm 12).
+
+    num_input_rows       : önceki batch'ten bu yana Kafka'dan okunan kayıt (bitiş offset farkı)
+    processed_rows_per_s : num_input_rows / batch süresi  -> işlenen kayıt/saniye
+    input_rows_per_s     : num_input_rows / önceki batch'ten bu yana geçen süre -> gelen kayıt/saniye
+    """
+    ts_ms = iso_to_epoch_ms(p.get("timestamp"))
+    trigger_ms = (p.get("durationMs") or {}).get("triggerExecution")
+    watermark_ms = iso_to_epoch_ms((p.get("eventTime") or {}).get("watermark"))
+    elapsed_ms = (ts_ms - prev_ts_ms) if (ts_ms and prev_ts_ms and ts_ms > prev_ts_ms) else None
+    return {
+        "run_id": RUN_ID,
+        "batch_id": p.get("batchId"),
+        "ts": ts_ms,
+        "num_input_rows": rows,
+        "input_rows_per_s": round(rows * 1000.0 / elapsed_ms, 3) if elapsed_ms else None,
+        "processed_rows_per_s": round(rows * 1000.0 / trigger_ms, 3) if trigger_ms else None,
+        "trigger_ms": trigger_ms,
+        # event_ts = timestamp_seconds(sim_time) olduğundan watermark'ın epoch saniyesi = simülasyon saniyesi
+        "watermark_sim_s": watermark_ms / 1000.0 if watermark_ms is not None else None,
+    }
 
 
 def main():
@@ -214,6 +281,25 @@ def main():
              .option("checkpointLocation", os.path.join(CHECKPOINT_DIR, RUN_ID))
              .trigger(processingTime=f"{TRIGGER_S} seconds")
              .start())
+
+    # -------------------------------------------------------- 5) işlenen kayıt/saniye -> spark.progress
+    producer = KafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP,
+                             key_serializer=lambda k: k.encode("utf-8"),
+                             value_serializer=lambda v: json.dumps(v).encode("utf-8"))
+    last_batch, prev_ts, prev_end = -1, None, None
+    while query.isActive:
+        try:
+            for p in query.recentProgress:
+                if p.get("batchId", -1) > last_batch:
+                    end = end_offsets(p)
+                    rec = progress_record(p, prev_ts, rows_between(prev_end, end))
+                    producer.send(TOPIC_SPARK_PROGRESS, key=RUN_ID, value=rec)
+                    last_batch, prev_ts = p["batchId"], rec["ts"]
+                    prev_end = end or prev_end
+            producer.flush()
+        except Exception as exc:  # ölçüm hatası analiz akışını durdurmasın
+            print(f"[spark] ilerleme bilgisi gönderilemedi: {exc}", flush=True)
+        time.sleep(1)
 
     query.awaitTermination()
 

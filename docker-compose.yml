@@ -32,7 +32,7 @@ services:
       retries: 10
       start_period: 20s
 
-  # Kafka hazır olunca 4 topic'i oluşturup kapanan tek seferlik servis
+  # Kafka hazır olunca 5 topic'i oluşturup kapanan tek seferlik servis
   kafka-init:
     image: ${KAFKA_IMAGE}
     depends_on:
@@ -44,6 +44,7 @@ services:
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_METRICS} --partitions ${TOPIC_PARTITIONS} --replication-factor 1 &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_COMMANDS} --partitions 1 --replication-factor 1 &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_APPLIED} --partitions 1 --replication-factor 1 &&
+       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_SPARK_PROGRESS} --partitions 1 --replication-factor 1 &&
        echo '--- Topic listesi ---' &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list"
     restart: "no"
@@ -91,6 +92,7 @@ services:
       TOPIC_METRICS: ${TOPIC_METRICS}
       TOPIC_COMMANDS: ${TOPIC_COMMANDS}
       TOPIC_APPLIED: ${TOPIC_APPLIED}
+      TOPIC_SPARK_PROGRESS: ${TOPIC_SPARK_PROGRESS}
     volumes:
       - ./clickhouse:/clickhouse:ro
     entrypoint: ["sh", "/clickhouse/init.sh"]
@@ -137,6 +139,7 @@ services:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL}
       TOPIC_RAW: ${TOPIC_RAW}
       TOPIC_METRICS: ${TOPIC_METRICS}
+      TOPIC_SPARK_PROGRESS: ${TOPIC_SPARK_PROGRESS}
       CHECKPOINT_DIR: /opt/checkpoints
       CONFIG_DIR: /opt/config
       RUN_ID: ${RUN_ID:-}                              # boşsa her başlatmada yeni dev-<zaman> checkpoint'i
