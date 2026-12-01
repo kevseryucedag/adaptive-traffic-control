@@ -1,4 +1,4 @@
-# Kafka topic tanımları.
+# Kafka topic tanımları (docs/contracts.md Bölüm 4).
 # Topic ADLARI .env'den gelir (tek kaynak); kod bu dosyayı okurken ${...} değerlerini ortamdan doldurur.
 
 bootstrap_servers: ${KAFKA_BOOTSTRAP_INTERNAL}
@@ -9,15 +9,15 @@ topics:
     partitions: ${TOPIC_PARTITIONS}
     key: junction_id            # aynı kavşağın kayıtları aynı partition'a gider (sıra korunur)
     producer: sumo-producer
-    consumers: [spark-streaming]
-    description: SUMO'dan TraCI ile okunan ham kavşak/şerit/dedektör kayıtları (t0 damgalı)
+    consumers: [spark-streaming, clickhouse]
+    description: Her dedektör için her simülasyon saniyesinde ham ölçüm (t0 damgalı)
 
   metrics:
     name: ${TOPIC_METRICS}
     partitions: ${TOPIC_PARTITIONS}
     key: junction_id
     producer: spark-streaming
-    consumers: [decision-service]
+    consumers: [decision-service, clickhouse]
     description: Pencere bazlı kavşak göstergeleri ve düşük/orta/yüksek düzey etiketi (t1 damgalı)
 
   commands:
@@ -25,5 +25,13 @@ topics:
     partitions: 1                # komut sırası tek partition'da korunur
     key: junction_id
     producer: decision-service
-    consumers: [sumo-producer]
-    description: Sinyal planı değiştirme komutları (t2 damgalı); sim runner uygular (t3)
+    consumers: [sumo-producer, clickhouse]
+    description: Sinyal planı değiştirme komutları (t2 damgalı); yalnızca CONTROL_MODE=adaptive iken
+
+  applied:
+    name: ${TOPIC_APPLIED}
+    partitions: 1
+    key: junction_id
+    producer: sumo-producer
+    consumers: [clickhouse]
+    description: SUMO'da uygulanan komutlar (t3 damgalı); uçtan uca gecikme ölçümünün bitişi

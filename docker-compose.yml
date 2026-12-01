@@ -32,7 +32,7 @@ services:
       retries: 10
       start_period: 20s
 
-  # Kafka hazır olunca 3 topic'i oluşturup kapanan tek seferlik servis
+  # Kafka hazır olunca 4 topic'i oluşturup kapanan tek seferlik servis
   kafka-init:
     image: ${KAFKA_IMAGE}
     depends_on:
@@ -43,6 +43,7 @@ services:
       "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_RAW} --partitions ${TOPIC_PARTITIONS} --replication-factor 1 &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_METRICS} --partitions ${TOPIC_PARTITIONS} --replication-factor 1 &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_COMMANDS} --partitions 1 --replication-factor 1 &&
+       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic ${TOPIC_APPLIED} --partitions 1 --replication-factor 1 &&
        echo '--- Topic listesi ---' &&
        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list"
     restart: "no"
@@ -71,6 +72,29 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+
+  # ClickHouse şemasını kurar (tablolar + Kafka Engine), sonra kapanır. Tekrar çalıştırmak güvenlidir.
+  clickhouse-init:
+    image: ${CLICKHOUSE_IMAGE}
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL}
+      TOPIC_RAW: ${TOPIC_RAW}
+      TOPIC_METRICS: ${TOPIC_METRICS}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS}
+      TOPIC_APPLIED: ${TOPIC_APPLIED}
+    volumes:
+      - ./clickhouse:/clickhouse:ro
+    entrypoint: ["sh", "/clickhouse/init.sh"]
+    restart: "no"
 
   # Grafana: gerçek zamanlı dashboard
   grafana:
