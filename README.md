@@ -6,14 +6,16 @@ yoğunluk eşikleri aşıldığında sinyal planını otomatik değiştiren, **e
 ## Mimari
 
 ```
-SUMO (sim/) ──TraCI──▶ Producer (producer/) ──▶ Kafka: traffic.raw
-Kafka: traffic.raw ──▶ Spark Structured Streaming (spark/) ──▶ Kafka: traffic.metrics + ClickHouse
+SUMO (sim/) ──TraCI──▶ Sim runner / producer (producer/) ──▶ Kafka: traffic.raw
+Kafka: traffic.raw ──▶ Spark Structured Streaming (spark/) ──▶ Kafka: traffic.metrics
 Kafka: traffic.metrics ──▶ Karar servisi (controller/) ──▶ Kafka: signal.commands
-Kafka: signal.commands ──▶ Sim runner ── TraCI setProgram() ──▶ SUMO
-ClickHouse (clickhouse/) ──▶ Grafana (grafana/)
+Kafka: signal.commands ──▶ Sim runner ── TraCI setProgram() ──▶ SUMO ──▶ Kafka: signal.applied
+Kafka (4 topic) ──Kafka Engine──▶ ClickHouse (clickhouse/) ──▶ Grafana (grafana/)
 ```
 
 Analiz (Spark) ve kontrol (karar servisi) katmanları ayrıdır; kontrol kararları Spark içinde uygulanmaz.
+Servisler yalnızca Kafka'ya yazar; ClickHouse dört topic'i Kafka Engine ile kendisi okur.
+Mesaj biçimleri ve kurallar: [`docs/contracts.md`](docs/contracts.md)
 
 ## Gereksinimler
 
@@ -48,9 +50,10 @@ Verilerle birlikte tamamen silmek için: `docker compose down -v`
 | `kafka` | Mesaj aracısı (KRaft, tek düğüm) | `localhost:29092` |
 | `kafka-init` | Topic'leri oluşturup kapanan tek seferlik servis | — |
 | `clickhouse` | Analitik / zaman serisi veritabanı | HTTP `localhost:8123`, native `localhost:9000` |
+| `clickhouse-init` | Tabloları ve Kafka Engine bağlantılarını kurup kapanan tek seferlik servis | — |
 | `grafana` | Gerçek zamanlı dashboard | http://localhost:3000 |
 | `spark-streaming` | Pencere tabanlı akış analizi | Spark UI http://localhost:4040 |
-| `sumo-producer` | SUMO + TraCI üretici *(eklenecek)* | — |
+| `sumo-producer` | Headless SUMO + TraCI sim runner *(eklenecek)* | — |
 | `decision-service` | Eşik tabanlı karar servisi *(eklenecek)* | — |
 
 Container'lar birbirine `traffic-net` ağı üzerinden servis adlarıyla bağlanır (ör. `kafka:9092`, `clickhouse:8123`).
@@ -60,11 +63,13 @@ Tüm port ve ayarlar `.env` dosyasından okunur.
 
 | Topic | Üreten | Tüketen | İçerik |
 |---|---|---|---|
-| `traffic.raw` | Producer | Spark | SUMO'dan ham kavşak/şerit kayıtları |
+| `traffic.raw` | Sim runner | Spark | Her dedektör için her simülasyon saniyesinde ham ölçüm |
 | `traffic.metrics` | Spark | Karar servisi | Pencere bazlı kavşak göstergeleri ve yoğunluk düzeyi |
 | `signal.commands` | Karar servisi | Sim runner | Sinyal planı değiştirme komutları |
+| `signal.applied` | Sim runner | ClickHouse | SUMO'da uygulanan komutlar (uçtan uca gecikmenin bitişi) |
 
-Mesaj şemaları: `docs/contracts.md` *(hazırlanıyor)*
+Tüm topic'ler ClickHouse tarafından da okunur ve tablolara yazılır.
+Mesaj şemaları: [`docs/contracts.md`](docs/contracts.md)
 
 ## Hızlı doğrulama
 
@@ -72,8 +77,11 @@ Mesaj şemaları: `docs/contracts.md` *(hazırlanıyor)*
 # Topic'ler
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
 
-# ClickHouse
-docker compose exec clickhouse clickhouse-client --user traffic --password traffic123 --query "SHOW DATABASES"
+# ClickHouse tabloları (14 nesne: 5 tablo, 4 Kafka okuyucu, 4 materialized view, latency görünümü)
+docker compose exec clickhouse clickhouse-client --user traffic --password traffic123 --database traffic --query "SHOW TABLES"
+
+# Kafka'ya test mesajı gönderme (PowerShell; JSON tek tırnak içinde)
+'{"run_id": "test_s0_fixed_x", ...}' | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic traffic.raw
 ```
 
 Grafana: http://localhost:3000 → Connections → Data sources → ClickHouse → **Test**
@@ -87,7 +95,7 @@ sim/            OSM ağı, senaryolar, rota dosyaları, sinyal planları
 producer/       TraCI → Kafka üretici (sim runner)
 spark/          Spark Structured Streaming işi
 controller/     Eşik tabanlı karar servisi
-clickhouse/     Tablo şemaları (init SQL)
+clickhouse/     Tablo şemaları ve Kafka Engine (sql/), kurulum betiği (init.sh)
 grafana/        Datasource ve dashboard provisioning
 config/         topics.yaml, thresholds.yaml, network.yaml
 experiments/    Deney koşturucu ve sonuç analizi
@@ -96,13 +104,21 @@ docs/           Rapor, mimari çizimi, arayüz sözleşmesi
 
 ## Deneylerin çalıştırılması
 
-*(Hafta 3–4'te eklenecek: 3 senaryo × 2 kontrol türü × 3 tohum)*
+Kontrol türü ve simülasyon hızı `.env` dosyasından seçilir:
+
+| Ayar | Değerler |
+|---|---|
+| `CONTROL_MODE` | `fixed` (sabit zamanlı) / `adaptive` (eşik tabanlı) |
+| `SIM_SPEED` | Simülasyonun gerçek zamanın kaç katı hızda koşacağı (varsayılan 5) |
+
+*(Deney koşturucu Hafta 3–4'te eklenecek: 3 senaryo × 2 kontrol türü × 3 tohum)*
 
 ## Sorun giderme
 
 - **`failed to connect to the docker API`** → Docker Desktop çalışmıyor; açıp "Engine running" olmasını bekleyin.
 - **Servis `.env` değişkeni bulamıyor** → `.env.example`'daki yeni satırları kendi `.env` dosyanıza ekleyin.
 - **Ağ hatası (`network ... not found`)** → `docker compose down` ardından `docker compose up -d`.
+- **ClickHouse şeması değişti ama tablolar eski** → Şema `IF NOT EXISTS` ile kurulur, var olan tabloyu güncellemez. Değişen tablo/görünümü `DROP` edip `docker compose up clickhouse-init` çalıştırın (geliştirme ortamında `docker compose down -v` tüm verileri silerek sıfırdan kurar).
 - **Windows'ta betikler satır sonu hatası veriyor** → Repo `.gitattributes` ile LF kullanır; `git config --global core.autocrlf input` önerilir.
 
 ## Kullanılan teknolojiler
