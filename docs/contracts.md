@@ -210,7 +210,7 @@ N ardışık pencere, hysteresis ve minimum kontrol aralığı değerleri `confi
 
 **Sınırlılık (v1.0):** Kavşak yüksek durumdayken baskın yön değişirse (ör. `main-long-green` aktifken yan yol daha yoğun hale gelirse)
 doğrudan diğer alternatife geçilmez; önce `exit_high` ile `fixed`'e dönülür. S2 (ana aks) ve S3 (yan yol) ayrı senaryolar olduğundan
-bu durum pratikte nadirdir. Gerekirse yön değişimi için ayrı bir hysteresis payıyla `switch_direction` kuralı v1.1'de eklenebilir.
+bu durum pratikte nadirdir. Gerekirse yön değişimi için ayrı bir hysteresis payıyla `switch_direction` kuralı ileriki bir sürümde eklenebilir.
 
 | Alan | Tip | Birim | Açıklama |
 |---|---|---|---|
