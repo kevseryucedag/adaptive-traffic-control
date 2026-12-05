@@ -1,6 +1,7 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.0 — ekip tarafından onaylandı.
+> **Durum:** v1.1 — ekip tarafından onaylandı.
+> v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -77,6 +78,7 @@ Sabit modda da veri akışı tam çalışır; böylece iki modda süreklilik ve 
 | `TOPIC_METRICS` | `traffic.metrics` | spark-streaming | decision-service, ClickHouse | 3 |
 | `TOPIC_COMMANDS` | `signal.commands` | decision-service | sumo-producer (sim runner), ClickHouse | 1 |
 | `TOPIC_APPLIED` | `signal.applied` | sumo-producer (sim runner) | ClickHouse | 1 |
+| `TOPIC_SPARK_PROGRESS` | `spark.progress` | spark-streaming | ClickHouse | 1 |
 
 `signal.applied` gecikme ölçümünün bitiş noktasıdır (t3). Sim runner yalnızca Kafka'ya yazar; ClickHouse'a doğrudan bağlanmaz.
 
@@ -273,7 +275,7 @@ Gecikme ölçüleri (ClickHouse'ta bu mesajdan hesaplanır):
 
 ## 12. ClickHouse'a yazım
 
-ClickHouse, dört topic'i **Kafka Engine** tablolarıyla kendisi okur; servisler ClickHouse'a doğrudan yazmaz
+ClickHouse, beş topic'i **Kafka Engine** tablolarıyla kendisi okur; servisler ClickHouse'a doğrudan yazmaz
 (tek istisna: deney koşturucunun `runs` tablosu).
 
 | Tablo | Kaynak |
@@ -282,9 +284,28 @@ ClickHouse, dört topic'i **Kafka Engine** tablolarıyla kendisi okur; servisler
 | `metrics` | `traffic.metrics` |
 | `decisions` | `signal.commands` |
 | `applied` / `latency` | `signal.applied` |
+| `spark_progress` | `spark.progress` |
 | `runs` | Deney koşturucu (`experiments/`) koşu başında/sonunda doğrudan yazar: `run_id`, senaryo, tohum, kontrol türü, `SIM_SPEED`, başlangıç/bitiş zamanı |
 
 Şema dosyaları: `clickhouse/` (init SQL).
+
+### `spark.progress` (spark-streaming → ClickHouse)
+
+Spark her mikro-batch için bir kayıt yazar (işlenen kayıt/saniye sistem metriği).
+
+| Alan | Tip | Birim | Açıklama |
+|---|---|---|---|
+| `run_id` | string | — | Spark'ın çalıştığı koşu (`RUN_ID`, boşsa `dev-<zaman>`) |
+| `batch_id` | int | — | Mikro-batch numarası |
+| `ts` | int | epoch ms | Batch başlangıcı |
+| `num_input_rows` | int | kayıt | Önceki batch'ten bu yana Kafka'dan okunan kayıt (ardışık bitiş offset'lerinin farkı) |
+| `input_rows_per_s` | float \| null | kayıt/s | `num_input_rows` / önceki batch'ten bu yana geçen süre |
+| `processed_rows_per_s` | float \| null | kayıt/s | `num_input_rows` / batch süresi — **işlenen kayıt/saniye** |
+| `trigger_ms` | int \| null | ms | Batch'in toplam süresi |
+| `watermark_sim_s` | float \| null | s (sim) | Batch'teki watermark (simülasyon saniyesi) |
+
+Not: Kayıt sayısı Spark'ın `numInputRows` değerinden değil, Kafka offset'lerinden hesaplanır; `foreachBatch` ile
+zincirli pencere birleşiminde Spark veri batch'i için `numInputRows = 0` raporlayabilmektedir (projede gözlendi).
 
 ---
 
@@ -293,7 +314,7 @@ ClickHouse, dört topic'i **Kafka Engine** tablolarıyla kendisi okur; servisler
 | Metrik (proje dokümanı Bölüm 8) | Kaynak |
 |---|---|
 | Uçtan uca gecikme | `signal.applied` (`t3 − t0`) |
-| İşlenen kayıt/saniye | Spark Structured Streaming ilerleme bilgisi (`processedRowsPerSecond`) |
+| İşlenen kayıt/saniye | `spark_progress.processed_rows_per_s` (Spark mikro-batch ilerleme bilgisi + Kafka offset farkı) |
 | Veri akışının sürekliliği | `traffic.raw` içindeki `seq` boşlukları + `record_count < expected_count` olan pencereler |
 | Bekleme süresi, seyahat süresi, duruş sayısı, ortalama hız, throughput | SUMO `tripinfo` / `summary` çıktıları (araç bazında, yolculuk sonunda) |
 | Kuyruk uzunluğu | `metrics.avg_queue_veh` / `max_queue_veh` |
@@ -313,3 +334,4 @@ Bu nedenle deney koşularında `.sumocfg`'ye `tripinfo-output` ve `summary-outpu
 | `tlLogic` programları: `main-long-green`, `side-priority` | A | 2 |
 | `.sumocfg`'ye `tripinfo-output` / `summary-output` | A | 3 |
 | Deney koşturucu: koşu izolasyonu ve `runs` tablosu (Bölüm 2, 12) | B | 3 |
+| `spark.progress` topic'i ve `spark_progress` tablosu (v1.1) | B | 2 |
