@@ -1,4 +1,4 @@
-# Eşik mantığı parametreleri (PDF Plan §1 önerileri).
+# Eşik mantığı parametreleri (docs/contracts.md Bölüm 2, 7, 9).
 # TASLAK: değerler ekipçe kararlaştırılıp normal senaryoda kalibre edilecek (Hafta 3).
 # Spark yalnızca "level" hesaplar; karar kuralları (N, hysteresis, min. aralık) karar servisinde uygulanır.
 
@@ -7,16 +7,20 @@ window:                          # Spark pencere ayarları
   duration_s: 30
   slide_s: 30                    # sliding seçilirse kayma adımı (ör. 15)
   watermark_s: 10                # geç gelen kayıtlar için tolerans
-  event_time_field: sim_time     # pencereler SUMO saatine göre (contracts.md'de onaylanacak)
+  event_time_field: sim_time     # pencereler SUMO saatine göre
 
 levels:                          # Düşük / Orta / Yüksek yoğunluk eşikleri (Spark kullanır)
-  occupancy_pct:
+  occupancy_pct:                 # kavşağın dedektörlerinin ortalama doluluğu
     medium: 30                   # >= 30  → orta
     high: 60                     # >= 60  → yüksek
-  queue_len_veh:
+  queue_len_veh:                 # kavşak kuyruğu = o saniyedeki duran araç toplamı, pencere ortalaması
     medium: 5
     high: 15
-  combine: max                   # iki göstergeden yüksek olan düzey geçerli
+  wait_s:                        # araç ağırlıklı ortalama bekleme (s)
+    medium: 20
+    high: 45
+  wait_field: wait_s             # bekleme eşiğinde kullanılacak alan: wait_s | accum_wait_s
+  combine: max                   # göstergelerden en yüksek düzey geçerli
 
 control:                         # Karar servisi kuralları
   consecutive_high_windows: 3    # N: yüksek düzey N ardışık pencere sürerse plan değişir
