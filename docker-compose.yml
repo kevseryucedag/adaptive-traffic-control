@@ -164,6 +164,31 @@ services:
       start_period: 40s
     restart: unless-stopped
 
+# SUMO + producer (sim runner): ölçümleri traffic.raw'a gönderir (docs/contracts.md Bölüm 6)
+  # Her çalıştırma bir koşudur ve simülasyon bitince kapanır. "docker compose up" ile otomatik başlamaz;
+  # koşu başlatmak için:  docker compose run --rm sumo-producer
+  sumo-producer:
+    build:
+      context: .
+      dockerfile: sim/Dockerfile
+    image: adaptive-traffic/sim:latest
+    profiles: ["sim"]
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL}
+      TOPIC_RAW: ${TOPIC_RAW}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS}
+      TOPIC_APPLIED: ${TOPIC_APPLIED}
+      SIM_SPEED: ${SIM_SPEED}
+      CONTROL_MODE: ${CONTROL_MODE}
+      SIM_CONFIG: ${SIM_CONFIG:-sim/scenarios/normal/normal_seed11.sumocfg}
+      RUN_ID: ${RUN_ID:-}                              # boşsa sim_runner.py kendisi üretir
+    volumes:
+      - ./config:/app/config:ro
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: "no"
+
 volumes:
   clickhouse-data:
   grafana-data:
