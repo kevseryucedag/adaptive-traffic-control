@@ -1,0 +1,5 @@
+# Sim runner / producer bağımlılıkları (SUMO sürümüyle aynı: 1.28.0)
+traci==1.28.0
+sumolib==1.28.0
+pyyaml
+confluent-kafka
