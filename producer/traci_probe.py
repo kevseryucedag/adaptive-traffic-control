@@ -35,13 +35,19 @@ sys.path.append(os.path.join(os.environ["SUMO_HOME"], "tools"))
 import traci  # noqa: E402  (SUMO_HOME/tools yola eklendikten sonra)
 
 
+def detector_ids(j):
+    """network.yaml'daki dedektörler: düz ID listesi ya da {id, approach} nesneleri olabilir."""
+    return [d["id"] if isinstance(d, dict) else d for d in (j.get("detectors") or [])]
+
+
 def read_junction(j):
     """Bir kavşağın ışık ve dedektör değerlerini okuyup tek kayıt döndürür."""
     tls = j["tls_id"]
     veh = halting = queue_veh = 0
     speed_sum = occ_sum = 0.0
     waits = []
-    for det in j["detectors"]:
+    dets = detector_ids(j)
+    for det in dets:
         n = traci.lanearea.getLastStepVehicleNumber(det)
         veh += n
         halting += traci.lanearea.getLastStepHaltingNumber(det)
@@ -52,7 +58,7 @@ def read_junction(j):
         occ_sum += traci.lanearea.getLastStepOccupancy(det)  # yüzde
         for vid in traci.lanearea.getLastStepVehicleIDs(det):
             waits.append(traci.vehicle.getWaitingTime(vid))
-    n_det = max(len(j["detectors"]), 1)
+    n_det = max(len(dets), 1)
     return {
         "junction_id": j["id"],
         "sim_time": traci.simulation.getTime(),
