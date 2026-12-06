@@ -1,0 +1,44 @@
+digraph G {
+  rankdir=LR; splines=true; nodesep=0.45; ranksep=0.8; newrank=true;
+  fontname="DejaVu Sans"; node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", penwidth=1.2];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#444444"];
+  labelloc=t; fontsize=15; label="Adaptif Trafik Sinyal Kontrol Sistemi - Mimari ve Veri Akışı\n ";
+
+  osm  [label="OpenStreetMap\n→ netconvert", fillcolor="#f5f5f5", color="#666666"];
+  sumo [label="SUMO\nİnegöl ağı (J1-J3)", fillcolor="#d5e8d4", color="#82b366"];
+  sim  [label="Sim runner / producer\n(producer/, TraCI)", fillcolor="#d5e8d4", color="#82b366"];
+
+  subgraph cluster_kafka { label="Apache Kafka"; style="rounded,dashed"; color="#b85450"; fontsize=11;
+    raw [label="traffic.raw", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
+    met [label="traffic.metrics", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
+    cmd [label="signal.commands", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
+    app [label="signal.applied", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
+    raw -> met -> cmd -> app [style=invis];
+  }
+
+  spark [label="Spark Structured Streaming\nANALİZ (30 sn pencere)", fillcolor="#dae8fc", color="#6c8ebf"];
+  ctrl  [label="Karar servisi\nKONTROL (eşik + hysteresis\n+ min. kontrol aralığı)", fillcolor="#dae8fc", color="#6c8ebf"];
+  ch    [label="ClickHouse\n(Kafka Engine)", fillcolor="#e1d5e7", color="#9673a6"];
+  graf  [label="Grafana\ndashboard", fillcolor="#e1d5e7", color="#9673a6"];
+
+  {rank=same; spark; ctrl;}
+  {rank=same; ch; }
+
+  osm -> sumo;
+  sumo -> sim [label="ölçüm"];
+  sim -> sumo [label="setProgram()", color="#2d6a2d", fontcolor="#2d6a2d"];
+  sim -> raw [label="t0"];
+  raw -> spark;
+  spark -> met [label="t1"];
+  met -> ctrl;
+  ctrl -> cmd [label="t2"];
+  cmd -> sim;
+  sim -> app [label="t3"];
+  raw -> ch [style=dashed, color="#9673a6"]; met -> ch [style=dashed, color="#9673a6"];
+  cmd -> ch [style=dashed, color="#9673a6"]; app -> ch [style=dashed, color="#9673a6"];
+  ch -> graf;
+
+  note [shape=note, style=filled, fillcolor="#ffffff", color="#999999", fontsize=9,
+        label="Ayarlar: config/ (network, scenarios, thresholds, topics) + .env\nDeney koşturucu (experiments/): her koşu için Spark ve sim runner'ı başlatır, runs tablosuna yazar\nt0-t3: uçtan uca gecikme ölçüm noktaları (t3 - t0)"];
+  {rank=same; osm; note;}
+}

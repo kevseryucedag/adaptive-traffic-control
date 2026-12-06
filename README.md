@@ -103,6 +103,54 @@ experiments/    Deney koşturucu ve sonuç analizi
 docs/           Rapor, mimari çizimi, arayüz sözleşmesi
 ```
 
+## Simülasyon (SUMO) ve senaryolar
+
+**Çalışma alanı:** İnegöl (Bursa), Nuri Doğrul / Ankara Caddesi aksında ardışık 3 sinyalize kavşak (J1, J2, J3).
+Ayrıntılar: [`docs/location.md`](docs/location.md) · Mimari: [`docs/architecture.png`](docs/architecture.png)
+
+| Dosya | İçerik |
+|---|---|
+| `sim/network/inegol.net.xml` | OSM'den üretilen SUMO ağı |
+| `sim/network/inegol.det.add.xml` | 11 adet E2 dedektörü (J1: 4, J2: 2, J3: 5) |
+| `sim/network/inegol.tls.add.xml` | Sabit zamanlı baseline plan (`fixed`, Webster yöntemi) |
+| `sim/scenarios/<senaryo>/<senaryo>_seed<N>.sumocfg` | Her senaryo ve tohum için çalıştırma dosyası |
+
+**Senaryolar** (`config/scenarios.yaml`, tohumlar 11 / 22 / 33, süre 3600 sn):
+
+| Senaryo | Açıklama |
+|---|---|
+| `normal` | Dengeli sentetik talep (~300 araç/saat) |
+| *(Hafta 2)* | Ana aks ani talep artışı, yan yoldan yüksek katılım |
+
+### Docker ile çalıştırma (SUMO kurulumu gerekmez)
+
+```bash
+docker build -f sim/Dockerfile -t adaptive-traffic/sim:dev .
+docker run --rm adaptive-traffic/sim:dev
+docker run --rm -e SIM_CONFIG=sim/scenarios/normal/normal_seed22.sumocfg adaptive-traffic/sim:dev
+```
+
+### Yerel çalıştırma (SUMO 1.28 kurulu ve `SUMO_HOME` tanımlıysa)
+
+```bash
+pip install pyyaml traci sumolib
+sumo -c sim/scenarios/normal/normal_seed11.sumocfg        # ekransız
+sumo-gui -c sim/scenarios/normal/normal_seed11.sumocfg    # görsel
+```
+
+### Dosyaları yeniden üretme
+
+Ağ veya senaryo ayarı değişirse (`config/network.yaml`, `config/scenarios.yaml`), repo kökünden sırasıyla:
+
+```bash
+netconvert -c sim/network/inegol.netccfg          # ağ
+python sim/network/make_detectors.py              # dedektörler
+python sim/scenarios/generate_routes.py           # rotalar ve .sumocfg
+python sim/network/make_fixed_plan.py             # sabit zamanlı plan
+```
+
+Aynı girdilerle her bilgisayarda birebir aynı dosyalar üretilir. Ayrıntılar: [`docs/contributing.md`](docs/contributing.md)
+
 ## Deneylerin çalıştırılması
 
 Kontrol türü ve simülasyon hızı `.env` dosyasından seçilir:
