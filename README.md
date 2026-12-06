@@ -67,6 +67,7 @@ Tüm port ve ayarlar `.env` dosyasından okunur.
 | `traffic.metrics` | Spark | Karar servisi | Pencere bazlı kavşak göstergeleri ve yoğunluk düzeyi |
 | `signal.commands` | Karar servisi | Sim runner | Sinyal planı değiştirme komutları |
 | `signal.applied` | Sim runner | ClickHouse | SUMO'da uygulanan komutlar (uçtan uca gecikmenin bitişi) |
+| `spark.progress` | Spark | ClickHouse | Mikro-batch ilerleme bilgisi (işlenen kayıt/saniye) |
 
 Tüm topic'ler ClickHouse tarafından da okunur ve tablolara yazılır.
 Mesaj şemaları: [`docs/contracts.md`](docs/contracts.md)
@@ -77,7 +78,7 @@ Mesaj şemaları: [`docs/contracts.md`](docs/contracts.md)
 # Topic'ler
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
 
-# ClickHouse tabloları (14 nesne: 5 tablo, 4 Kafka okuyucu, 4 materialized view, latency görünümü)
+# ClickHouse tabloları (17 nesne: 6 tablo, 5 Kafka okuyucu, 5 materialized view, latency görünümü)
 docker compose exec clickhouse clickhouse-client --user traffic --password traffic123 --database traffic --query "SHOW TABLES"
 
 # Kafka'ya test mesajı gönderme (PowerShell; JSON tek tırnak içinde)
@@ -118,6 +119,7 @@ Kontrol türü ve simülasyon hızı `.env` dosyasından seçilir:
 - **`failed to connect to the docker API`** → Docker Desktop çalışmıyor; açıp "Engine running" olmasını bekleyin.
 - **Servis `.env` değişkeni bulamıyor** → `.env.example`'daki yeni satırları kendi `.env` dosyanıza ekleyin.
 - **Ağ hatası (`network ... not found`)** → `docker compose down` ardından `docker compose up -d`.
+- **Spark test verisini ikinci kez işlemiyor** → Her koşuda `sim_time` 0'dan başladığı için aynı Spark çalışması ikinci gönderimi watermark nedeniyle "geç gelmiş" sayar. Tekrar göndermeden önce `docker compose restart spark-streaming` çalıştırın ve loglarda yeni `run_id` görünene kadar bekleyin (docs/contracts.md Bölüm 2, koşu izolasyonu).
 - **ClickHouse şeması değişti ama tablolar eski** → Şema `IF NOT EXISTS` ile kurulur, var olan tabloyu güncellemez. Değişen tablo/görünümü `DROP` edip `docker compose up clickhouse-init` çalıştırın (geliştirme ortamında `docker compose down -v` tüm verileri silerek sıfırdan kurar).
 - **Windows'ta betikler satır sonu hatası veriyor** → Repo `.gitattributes` ile LF kullanır; `git config --global core.autocrlf input` önerilir.
 
