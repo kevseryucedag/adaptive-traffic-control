@@ -125,10 +125,14 @@ Ayrıntılar: [`docs/location.md`](docs/location.md) · Mimari: [`docs/architect
 ### Docker ile çalıştırma (SUMO kurulumu gerekmez)
 
 ```bash
-docker build -f sim/Dockerfile -t adaptive-traffic/sim:dev .
-docker run --rm adaptive-traffic/sim:dev
-docker run --rm -e SIM_CONFIG=sim/scenarios/normal/normal_seed22.sumocfg adaptive-traffic/sim:dev
+docker compose up -d                              # Kafka, ClickHouse, Spark, Grafana
+docker compose run --rm sumo-producer             # bir koşu: SUMO + producer → traffic.raw (SIM_SPEED hızında)
+docker compose run --rm -e SIM_CONFIG=sim/scenarios/normal/normal_seed22.sumocfg sumo-producer
+docker compose run --rm sumo-producer sumo -c sim/scenarios/normal/normal_seed11.sumocfg   # Kafka'sız, sadece SUMO
 ```
+
+`sumo-producer`, `docker compose up` ile otomatik başlamaz: her çalıştırma bir deney koşusudur ve simülasyon bitince kapanır.
+Kod değişince imajı yeniden derleyin: `docker compose build sumo-producer`
 
 ### Yerel çalıştırma (SUMO 1.28 kurulu ve `SUMO_HOME` tanımlıysa)
 

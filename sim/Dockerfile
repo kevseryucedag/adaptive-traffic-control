@@ -1,10 +1,9 @@
-# SUMO simülasyon servisi (sim runner) - TASLAK
-# Hafta 1: SUMO'nun container içinde ekransız (headless) çalıştığını doğrular.
-# Hafta 2: producer kodu (TraCI -> Kafka, komut uygulayıcı) bu imaja eklenecek.
+# SUMO simülasyon servisi (sim runner / producer)
+# SUMO'yu ekransız (headless) çalıştırır; producer/sim_runner.py ölçümleri Kafka'ya (traffic.raw) gönderir.
 #
-# Build (repo kökünden):  docker build -f sim/Dockerfile -t adaptive-traffic/sim:dev .
-# Çalıştırma:             docker run --rm adaptive-traffic/sim:dev
-# Başka senaryo/seed:     docker run --rm -e SIM_CONFIG=sim/scenarios/normal/normal_seed22.sumocfg adaptive-traffic/sim:dev
+# Compose ile (önerilen):  docker compose run --rm sumo-producer
+# Başka senaryo/seed:      docker compose run --rm -e SIM_CONFIG=sim/scenarios/normal/normal_seed22.sumocfg sumo-producer
+# Kafka'sız, sadece SUMO:  docker compose run --rm sumo-producer sumo -c sim/scenarios/normal/normal_seed11.sumocfg
 
 ARG PYTHON_VERSION=3.11
 FROM python:${PYTHON_VERSION}-slim
@@ -46,12 +45,17 @@ RUN for b in sumo duarouter; do \
 
 WORKDIR /app
 
-# Ağ, dedektörler, sinyal planları ve senaryolar
+# Producer bağımlılıkları: traci/sumolib aynı sürümle zaten kurulu, burada confluent-kafka eklenir.
+# requirements.txt ayrı kopyalanır ki kod değişince bu katman önbellekten gelsin.
+COPY producer/requirements.txt producer/requirements.txt
+RUN pip install --no-cache-dir --default-timeout=300 --retries 10 -r producer/requirements.txt
+
+# Ağ, dedektörler, sinyal planları, senaryolar ve producer kodu
 COPY config/ config/
 COPY sim/ sim/
-# Hafta 2: COPY producer/ producer/
+COPY producer/ producer/
 
 # Hangi senaryonun çalışacağı dışarıdan verilir (kod içine gömülü değil)
 ENV SIM_CONFIG=sim/scenarios/normal/normal_seed11.sumocfg
 
-CMD ["sh", "-c", "sumo -c \"$SIM_CONFIG\""]
+CMD ["python", "producer/sim_runner.py"]
