@@ -1,0 +1,206 @@
+"""
+Sim runner / producer (docs/contracts.md Bölüm 6).
+
+SUMO'yu TraCI ile çalıştırır ve her simülasyon saniyesinde, her E2 dedektörü için bir
+traffic.raw kaydını Kafka'ya gönderir. Simülasyon SIM_SPEED ile gerçek zamanın belirli
+bir katı hızında koşar (ör. 5 → 1 simülasyon saniyesi = 0,2 gerçek saniye).
+
+Hafta 2 kapsamı: ölçüm yayını (traffic.raw).
+Hafta 3'te eklenecek: signal.commands dinleme, döngü sonunda setProgram(), signal.applied.
+
+Ayarlar (öncelik sırası: komut satırı > ortam değişkeni > repo kökündeki .env):
+  SIM_CONFIG      .sumocfg yolu                     (varsayılan: normal seed 11)
+  SIM_SPEED       gerçek zamanın kaç katı; 0 = bekleme yok, mümkün olan en hızlı
+  CONTROL_MODE    fixed | adaptive  (run_id'ye yazılır)
+  TOPIC_RAW       traffic.raw topic adı
+  KAFKA_BOOTSTRAP Kafka adresi. Container içinde kafka:9092; bilgisayardan localhost:<KAFKA_HOST_PORT>
+  RUN_ID          verilirse aynen kullanılır (deney koşturucu verir); yoksa üretilir
+
+Kullanım (repo kökünden):
+  python producer/sim_runner.py                              # .env ayarlarıyla, Kafka'ya yazar
+  python producer/sim_runner.py --speed 0 --end 120          # hızlı deneme: 120 sn, beklemesiz
+  python producer/sim_runner.py --dry-run --end 5            # Kafka'sız: kayıtları ekrana yazar
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
+import traci
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+# ---------------------------------------------------------------- ayarlar
+def load_dotenv(path):
+    """Repo kökündeki .env'i okur; ortamda zaten tanımlı olan değişkenlerin üzerine yazmaz."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip())
+
+
+def parse_args():
+    load_dotenv(ROOT / ".env")
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--cfg", default=os.environ.get("SIM_CONFIG", "sim/scenarios/normal/normal_seed11.sumocfg"))
+    p.add_argument("--speed", type=float, default=float(os.environ.get("SIM_SPEED", "5")))
+    p.add_argument("--mode", default=os.environ.get("CONTROL_MODE", "fixed"), choices=["fixed", "adaptive"])
+    p.add_argument("--bootstrap", default=os.environ.get(
+        "KAFKA_BOOTSTRAP", f"localhost:{os.environ.get('KAFKA_HOST_PORT', '29092')}"))
+    p.add_argument("--topic", default=os.environ.get("TOPIC_RAW", "traffic.raw"))
+    p.add_argument("--run-id", default=os.environ.get("RUN_ID"))
+    p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
+    p.add_argument("--end", type=float, help="bu simülasyon saniyesinde dur (varsayılan: .sumocfg'deki son)")
+    p.add_argument("--dry-run", action="store_true", help="Kafka'ya yazma, kayıtları ekrana bas")
+    p.add_argument("--gui", action="store_true", help="sumo-gui ile aç")
+    return p.parse_args()
+
+
+def make_run_id(cfg, mode):
+    """<senaryo>_s<seed>_<kontrol>_<başlangıç> (contracts.md Bölüm 1)."""
+    m = re.search(r"([^/\\]+)_seed(\d+)\.sumocfg$", cfg)
+    scenario, seed = (m.group(1), m.group(2)) if m else (Path(cfg).stem, "0")
+    start = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    return f"{scenario}_s{seed}_{mode}_{start}"
+
+
+def load_junctions(network_yaml):
+    """network.yaml → [(junction_id, tls_id, fixed_program, [(detector_id, approach), ...]), ...]"""
+    nw = yaml.safe_load(Path(network_yaml).read_text(encoding="utf-8"))
+    out = []
+    for j in nw["junctions"]:
+        dets = []
+        for d in j["detectors"]:
+            if not isinstance(d, dict) or d.get("approach") not in ("main", "side"):
+                sys.exit(f"network.yaml: {j['id']} dedektörlerinde approach (main/side) eksik. "
+                         "Beklenen biçim: - { id: e2_J1_1, approach: side } (contracts.md Bölüm 5)")
+            dets.append((d["id"], d["approach"]))
+        out.append((j["id"], j["tls_id"], str(j["programs"]["fixed"]), dets))
+    return out
+
+
+# ---------------------------------------------------------------- Kafka
+class KafkaSink:
+    def __init__(self, bootstrap, topic):
+        from confluent_kafka import Producer  # sadece Kafka'ya yazarken gerekir
+        self.topic = topic
+        self.errors = 0
+        self.p = Producer({"bootstrap.servers": bootstrap, "linger.ms": 20, "client.id": "sim-runner"})
+        md = self.p.list_topics(timeout=10)  # Kafka'ya ulaşılamıyorsa burada hata verir
+        if topic not in md.topics:
+            sys.exit(f"Kafka'da '{topic}' topic'i yok. docker compose up -d ile kafka-init çalıştı mı?")
+
+    def _on_delivery(self, err, _msg):
+        if err is not None:
+            self.errors += 1
+
+    def send(self, key, record):
+        self.p.produce(self.topic, key=key, value=json.dumps(record, ensure_ascii=False),
+                       on_delivery=self._on_delivery)
+        self.p.poll(0)
+
+    def close(self):
+        self.p.flush(15)
+
+
+class PrintSink:
+    errors = 0
+
+    def send(self, key, record):
+        print(json.dumps(record, ensure_ascii=False))
+
+    def close(self):
+        pass
+
+
+# ---------------------------------------------------------------- ölçüm
+def mean_or_none(values):
+    return round(sum(values) / len(values), 2) if values else None
+
+
+def read_detector(det_id):
+    """Bir E2 dedektörünün o anki değerleri (contracts.md Bölüm 6 alanları)."""
+    la = traci.lanearea
+    n = la.getLastStepVehicleNumber(det_id)
+    speed = la.getLastStepMeanSpeed(det_id)          # araç yoksa -1
+    vids = la.getLastStepVehicleIDs(det_id)
+    return {
+        "vehicle_count": n,
+        "halting_veh": la.getLastStepHaltingNumber(det_id),
+        "jam_length_m": round(la.getJamLengthMeters(det_id), 2),
+        "occupancy_pct": round(la.getLastStepOccupancy(det_id), 2),
+        "mean_speed_mps": round(speed, 2) if n > 0 and speed >= 0 else None,
+        "wait_s": mean_or_none([traci.vehicle.getWaitingTime(v) for v in vids]),
+        "accum_wait_s": mean_or_none([traci.vehicle.getAccumulatedWaitingTime(v) for v in vids]),
+    }
+
+
+# ---------------------------------------------------------------- ana döngü
+def main():
+    a = parse_args()
+    run_id = a.run_id or make_run_id(a.cfg, a.mode)
+    junctions = load_junctions(a.network_yaml)
+    n_det = sum(len(d) for *_, d in junctions)
+    sink = PrintSink() if a.dry_run else KafkaSink(a.bootstrap, a.topic)
+
+    print(f"run_id={run_id}  cfg={a.cfg}  speed={str(a.speed) + 'x' if a.speed else 'beklemesiz'}  mode={a.mode}  "
+          f"dedektör={n_det}  hedef={'ekran' if a.dry_run else a.bootstrap + '/' + a.topic}", file=sys.stderr)
+
+    traci.start(["sumo-gui" if a.gui else "sumo", "-c", a.cfg, "--no-step-log", "true"])
+    seq = 0
+    try:
+        # Başlangıçta sabit zamanlı program açıkça seçilir (yükleme sırasına güvenilmez)
+        for _, tls, fixed, _ in junctions:
+            traci.trafficlight.setProgram(tls, fixed)
+
+        wall_start = time.time()
+        next_report = 300.0
+        while traci.simulation.getMinExpectedNumber() > 0:
+            traci.simulationStep()
+            sim_time = traci.simulation.getTime()
+            if a.end is not None and sim_time > a.end:
+                break
+
+            for jid, tls, _, dets in junctions:
+                program = traci.trafficlight.getProgram(tls)
+                phase = traci.trafficlight.getPhase(tls)
+                for det_id, approach in dets:
+                    seq += 1
+                    rec = {"run_id": run_id, "seq": seq, "junction_id": jid, "detector_id": det_id,
+                           "approach": approach, "sim_time": sim_time, "t0": int(time.time() * 1000),
+                           "active_program": program, "tl_phase": phase}
+                    rec.update(read_detector(det_id))
+                    sink.send(jid, rec)
+
+            # Hız ayarı: sim_time saniyesi, gerçek zamanda sim_time / speed saniyeye denk gelmeli
+            if a.speed > 0:
+                wait = wall_start + sim_time / a.speed - time.time()
+                if wait > 0:
+                    time.sleep(wait)
+
+            if sim_time >= next_report:
+                elapsed = time.time() - wall_start
+                lag = elapsed - (sim_time / a.speed if a.speed > 0 else elapsed)
+                print(f"sim={sim_time:.0f}s  kayıt={seq}  {seq / elapsed:.0f} kayıt/sn  "
+                      f"gecikme={lag:.1f}s  hata={sink.errors}", file=sys.stderr)
+                next_report += 300
+    except KeyboardInterrupt:
+        print("Durduruldu.", file=sys.stderr)
+    finally:
+        traci.close()
+        sink.close()
+        print(f"Bitti: run_id={run_id}  toplam kayıt={seq}  gönderim hatası={sink.errors}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
