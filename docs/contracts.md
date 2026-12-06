@@ -1,7 +1,8 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.1 — ekip tarafından onaylandı.
+> **Durum:** v1.2 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
+> v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -285,6 +286,7 @@ ClickHouse, beş topic'i **Kafka Engine** tablolarıyla kendisi okur; servisler 
 | `decisions` | `signal.commands` |
 | `applied` / `latency` | `signal.applied` |
 | `spark_progress` | `spark.progress` |
+| `raw_continuity` / `window_continuity` | `raw_measurements` / `metrics` üzerinde görünüm (süreklilik, Spark gecikmesi) |
 | `runs` | Deney koşturucu (`experiments/`) koşu başında/sonunda doğrudan yazar: `run_id`, senaryo, tohum, kontrol türü, `SIM_SPEED`, başlangıç/bitiş zamanı |
 
 Şema dosyaları: `clickhouse/` (init SQL).
@@ -315,7 +317,8 @@ zincirli pencere birleşiminde Spark veri batch'i için `numInputRows = 0` rapor
 |---|---|
 | Uçtan uca gecikme | `signal.applied` (`t3 − t0`) |
 | İşlenen kayıt/saniye | `spark_progress.processed_rows_per_s` (Spark mikro-batch ilerleme bilgisi + Kafka offset farkı) |
-| Veri akışının sürekliliği | `traffic.raw` içindeki `seq` boşlukları + `record_count < expected_count` olan pencereler |
+| Veri akışının sürekliliği | `raw_continuity` (kayıp/tekrar eden `seq`) + `window_continuity` (`record_count < expected_adj` olan pencereler; ilk pencere 29 sn) |
+| Analiz katmanı gecikmesi | `window_continuity.spark_ms` (`t1 − t0_max`) |
 | Bekleme süresi, seyahat süresi, duruş sayısı, ortalama hız, throughput | SUMO `tripinfo` / `summary` çıktıları (araç bazında, yolculuk sonunda) |
 | Kuyruk uzunluğu | `metrics.avg_queue_veh` / `max_queue_veh` |
 
@@ -335,3 +338,4 @@ Bu nedenle deney koşularında `.sumocfg`'ye `tripinfo-output` ve `summary-outpu
 | `.sumocfg`'ye `tripinfo-output` / `summary-output` | A | 3 |
 | Deney koşturucu: koşu izolasyonu ve `runs` tablosu (Bölüm 2, 12) | B | 3 |
 | `spark.progress` topic'i ve `spark_progress` tablosu (v1.1) | B | 2 |
+| Süreklilik görünümleri `raw_continuity`, `window_continuity` (v1.2) | B | 2 |
