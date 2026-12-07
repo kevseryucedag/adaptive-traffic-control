@@ -5,13 +5,15 @@
 name: inegol-nuridogrul-ankara
 source: OpenStreetMap
 net_file: sim/network/inegol.net.xml
-additional_files:
-  - sim/network/inegol.tls.add.xml   # sinyal planları (tlLogic programID'leri)
+additional_files:                  # sıra önemli: SUMO aynı ışık için en son yüklenen programı başlatır
+  - sim/network/inegol.alt.add.xml   # alternatif planlar (main-long-green, side-priority)
+  - sim/network/inegol.tls.add.xml   # sabit zamanlı plan (fixed) - alternatiflerden SONRA yüklenir, varsayılan olur
   - sim/network/inegol.det.add.xml   # E2 dedektörleri
 
 # Üretim betiklerinin ayarları (ağ değişince bu dosyalar yeniden üretilir):
 #   python sim/network/make_detectors.py   -> dedektörler
 #   python sim/network/make_fixed_plan.py  -> sabit zamanlı plan
+#   python sim/network/make_alt_plans.py   -> alternatif planlar (sabit plandan türetilir)
 generation:
   detectors:
     length_m: 100                # yaklaşım başına dedektör uzunluğu
@@ -25,6 +27,10 @@ generation:
     min_green_s: 10              # kentsel kavşak için gerçekçi alt sınır
     min_cycle_s: 60
     max_cycle_s: 120
+  alt_plans:                     # yeşil süre çarpanları (faz sınıfına göre); sarı süreler değişmez
+    main-long-green: { main: 1.5, side: 1.0 }   # ana aks fazları %50 uzun
+    side-priority:   { main: 1.0, side: 1.5 }   # yan yol fazları %50 uzun
+    max_cycle_s: 120             # döngü bu süreyi aşmaz
 
 junctions:                       # batıdan doğuya, aynı aks üzerinde 3 bağlantılı sinyalize kavşak
   # approach: main = ana aks (Nuri Doğrul - Ankara Cd.), side = yan yol (docs/contracts.md Bölüm 5)

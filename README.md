@@ -53,7 +53,7 @@ Verilerle birlikte tamamen silmek için: `docker compose down -v`
 | `clickhouse-init` | Tabloları ve Kafka Engine bağlantılarını kurup kapanan tek seferlik servis | — |
 | `grafana` | Gerçek zamanlı dashboard | http://localhost:3000 |
 | `spark-streaming` | Pencere tabanlı akış analizi | Spark UI http://localhost:4040 |
-| `sumo-producer` | Headless SUMO + TraCI sim runner *(eklenecek)* | — |
+| `sumo-producer` | Headless SUMO + TraCI sim runner | — |
 | `decision-service` | Eşik tabanlı karar servisi *(eklenecek)* | — |
 
 Container'lar birbirine `traffic-net` ağı üzerinden servis adlarıyla bağlanır (ör. `kafka:9092`, `clickhouse:8123`).
