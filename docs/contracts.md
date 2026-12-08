@@ -1,8 +1,9 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.2 — ekip tarafından onaylandı.
+> **Durum:** v1.3 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
+> v1.3 değişikliği: koşunun son pencerelerinin de yazılması için koşu sonu işareti; koşu süresi (Bölüm 6).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -116,6 +117,11 @@ J2'de yalnızca ana aks yaklaşımlarına dedektör yerleştirilmiştir. J2'nin 
 
 **Sıklık:** her dedektör için, simülasyonun her 1 saniyesinde bir kayıt.
 
+**Koşu süresi:** Sim runner `config/scenarios.yaml` → `duration_s` (3600) saniyesine gelince durur; bitiş saniyesi
+gönderilmez. Kayıtlar `sim_time` = 1 … 3599 aralığındadır, böylece son pencere de tam 30 sn olur. (TraCI ile SUMO
+`.sumocfg`'deki bitiş süresinde kendiliğinden durmaz; her koşunun aynı sürede bitmesi bu kuralla sağlanır,
+proje dokümanı Bölüm 7.)
+
 | Alan | Tip | Birim | Açıklama |
 |---|---|---|---|
 | `run_id` | string | — | Koşu kimliği |
@@ -138,6 +144,29 @@ J2'de yalnızca ana aks yaklaşımlarına dedektör yerleştirilmiştir. J2'nin 
 Örnek:
 ```json
 {"run_id": "normal_s11_adaptive_20261209T1430", "seq": 4821, "junction_id": "J1", "detector_id": "e2_J1_1", "approach": "side", "sim_time": 438.0, "t0": 1796500000123, "active_program": "fixed", "tl_phase": 2, "vehicle_count": 4, "halting_veh": 3, "jam_length_m": 21.5, "occupancy_pct": 18.4, "mean_speed_mps": 1.2, "wait_s": 14.0, "accum_wait_s": 22.5}
+```
+
+### Koşu sonu işareti
+
+Spark bir pencereyi, olay zamanı pencere bitişi + watermark kadar ilerleyince kapatır. Koşu bitince veri
+kesildiği için son pencereler (son ~40 simülasyon saniyesi) hiç kapanmaz. Bu yüzden sim runner koşu bitince
+`traffic.raw`'a **tek bir** işaret kaydı gönderir:
+
+| Alan | Değer |
+|---|---|
+| `run_id` | `""` (boş) |
+| `junction_id`, `detector_id` | `"__eos__"` |
+| `sim_time` | son simülasyon saniyesi + 1000 (pencere + watermark'tan büyük) |
+| `t0` | gönderim anı (epoch ms) |
+| `end_of_run` | biten koşunun `run_id`'si (bilgi amaçlı) |
+
+- **Spark:** `run_id` filtresi watermark'tan **sonra** uygulanır; işaret watermark'ı ilerletip son pencereleri
+  kapatır, hesaplara girmeden atılır.
+- **ClickHouse:** `run_id` boş kayıtları zaten almaz (`WHERE run_id != ''`); süreklilik görünümleri etkilenmez.
+- Koşu izolasyonu (Bölüm 2) sayesinde işaret sonraki koşuyu etkilemez: her koşuda Spark yeniden başlatılır.
+
+```json
+{"run_id": "", "junction_id": "__eos__", "detector_id": "__eos__", "sim_time": 4600.0, "t0": 1796500900000, "end_of_run": "normal_s11_adaptive_20261209T1430"}
 ```
 
 ---
