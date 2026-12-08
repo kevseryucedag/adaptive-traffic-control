@@ -1,9 +1,10 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.3 — ekip tarafından onaylandı.
+> **Durum:** v1.4 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
 > v1.3 değişikliği: koşunun son pencerelerinin de yazılması için koşu sonu işareti; koşu süresi (Bölüm 6).
+> v1.4 değişikliği: watermark 10 → 2 sn; `SIM_SPEED` = 5 entegrasyon ölçümüyle kesinleşti (Bölüm 2).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -33,13 +34,26 @@ Producer, Spark, karar servisi, sim runner ve ClickHouse bu sözleşmeye göre y
 
 | Konu | Karar |
 |---|---|
-| Spark pencereleri | **`sim_time`** (event time) üzerinden; **30 sn tumbling, watermark 10 sn** (`config/thresholds.yaml` → `window`) |
-| Simülasyon hızı | `.env` → `SIM_SPEED` (gerçek zamanın kaç katı). **Varsayılan 5**; 9 Aralık entegrasyon ölçümünden sonra güncellenebilir |
+| Spark pencereleri | **`sim_time`** (event time) üzerinden; **30 sn tumbling, watermark 2 sn** (`config/thresholds.yaml` → `window`) |
+| Simülasyon hızı | `.env` → `SIM_SPEED` (gerçek zamanın kaç katı). **5** (8 Aralık entegrasyon ölçümüyle seçildi, aşağıdaki tablo) |
 | Uçtan uca gecikme | Gerçek saatle: `t3 − t0` (ms) |
 | Simülasyon gecikmesi | Kararın SUMO'ya kaç **simülasyon saniyesi** geç ulaştığı (Bölüm 11) |
 
 Not: 10× hızda 2–3 sn'lik Spark gecikmesi ≈ 20–30 simülasyon saniyesi, yani yaklaşık bir pencere eder.
 Bu yüzden `SIM_SPEED` ölçülen gecikmeye göre seçilir.
+
+**Entegrasyon ölçümü (8 Aralık, normal_seed11, 900 sn, Docker):** Spark gecikmesi = `t1 − t0_max`
+(`window_continuity.spark_ms`), 90 pencere. Ölçüt: gecikme × `SIM_SPEED` < 15 simülasyon saniyesi
+(yarım pencere) ve eksik pencere yok.
+
+| Deneme | Watermark | `SIM_SPEED` | p50 | p95 | En kötü | En kötü (sim. sn) | Eksik pencere | Sonuç |
+|---|---|---|---|---|---|---|---|---|
+| A | 10 sn | 5 | 4,03 sn | 4,26 sn | 4,31 sn | 21,5 | 0 | ✗ |
+| **B** | **2 sn** | **5** | **2,27 sn** | **2,54 sn** | **2,63 sn** | **13,1** | **0** | **✓ seçildi** |
+| C | 2 sn | 10 | 2,03 sn | 2,58 sn | 2,62 sn | 26,2 | 0 | ✗ |
+
+Gecikmenin büyük kısmı gerçek zamanda sabittir (trigger 1 sn + mikro-batch işleme); hız arttıkça simülasyon
+saniyesi cinsinden büyür.
 
 ### Koşu izolasyonu
 
