@@ -6,7 +6,7 @@ window:                          # Spark pencere ayarları
   type: tumbling                 # tumbling | sliding
   duration_s: 30
   slide_s: 30                    # sliding seçilirse kayma adımı (ör. 15)
-  watermark_s: 10                # geç gelen kayıtlar için tolerans
+  watermark_s: 2                 # geç gelen kayıtlar için tolerans
   event_time_field: sim_time     # pencereler SUMO saatine göre
 
 levels:                          # Düşük / Orta / Yüksek yoğunluk eşikleri (Spark kullanır)
