@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->
+<routes>
+    <flow id="inflow" from="-922968931#3" to="744828344#0" begin="1200" end="2100" probability="0.1250" departLane="best" departSpeed="max"/>  <!-- 450 araç/sa -->
+</routes>
