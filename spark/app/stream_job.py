@@ -178,10 +178,16 @@ def main():
            .load()
            .select(F.from_json(F.col("value").cast("string"), RAW_SCHEMA).alias("r"))
            .select("r.*")
-           .where(F.col("run_id").isNotNull() & (F.col("run_id") != "")
-                  & F.col("junction_id").isNotNull() & F.col("sim_time").isNotNull())
+           .where(F.col("sim_time").isNotNull())
            .withColumn("event_ts", F.timestamp_seconds(F.col("sim_time")))
-           .withWatermark("event_ts", f"{WATERMARK_S} seconds"))
+           .withWatermark("event_ts", f"{WATERMARK_S} seconds")
+           # Koşu sonu işareti (run_id boş, contracts.md Bölüm 6) watermark'ı ilerletip son pencereleri
+           # kapatır, sonra bu filtreyle atılır. DİKKAT: Spark, olay zamanına (event_ts) dokunmayan
+           # filtreleri watermark'ın ÖNÜNE taşır; o zaman işaret watermark'a ulaşmadan elenir.
+           # Bu yüzden koşul event_ts'i de içeren tek bir VEYA ifadesidir. Eklenen kısım
+           # (event_ts < 1970-01-01) hiçbir zaman doğru olmaz, yani filtrenin anlamını değiştirmez.
+           .where((F.col("run_id").isNotNull() & (F.col("run_id") != "") & F.col("junction_id").isNotNull())
+                  | (F.col("event_ts") < F.timestamp_seconds(F.lit(0)))))
 
     has_veh = F.col("vehicle_count") > 0
     wait_col = F.col(WAIT_FIELD)
