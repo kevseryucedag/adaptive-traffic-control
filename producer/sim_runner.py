@@ -5,7 +5,11 @@ SUMO'yu TraCI ile çalıştırır ve her simülasyon saniyesinde, her E2 dedekt�
 traffic.raw kaydını Kafka'ya gönderir. Simülasyon SIM_SPEED ile gerçek zamanın belirli
 bir katı hızında koşar (ör. 5 → 1 simülasyon saniyesi = 0,2 gerçek saniye).
 
-Hafta 2 kapsamı: ölçüm yayını (traffic.raw).
+Hafta 2 kapsamı: ölçüm yayını (traffic.raw) ve koşu sonu işareti.
+
+Koşu sonu işareti (docs/contracts.md Bölüm 6): Koşu bitince tek bir kayıt gönderilir: run_id boş,
+sim_time son saniyenin EOS_JUMP_S ilerisinde. Spark bunu yalnızca watermark'ı ilerletip koşunun son
+pencerelerini kapatmak için kullanır, sonra atar. ClickHouse run_id boş kayıtları almaz.
 Hafta 3'te eklenecek: signal.commands dinleme, döngü sonunda setProgram(), signal.applied.
 
 Ayarlar (öncelik sırası: komut satırı > ortam değişkeni > repo kökündeki .env):
@@ -18,7 +22,7 @@ Ayarlar (öncelik sırası: komut satırı > ortam değişkeni > repo kökündek
 
 Kullanım (repo kökünden):
   python producer/sim_runner.py                              # .env ayarlarıyla, Kafka'ya yazar
-  python producer/sim_runner.py --speed 0 --end 120          # hızlı deneme: 120 sn, beklemesiz
+  python producer/sim_runner.py --speed 0 --end 120          # hızlı deneme: 1-119. saniyeler, beklemesiz
   python producer/sim_runner.py --dry-run --end 5            # Kafka'sız: kayıtları ekrana yazar
 """
 import argparse
@@ -34,6 +38,7 @@ import yaml
 import traci
 
 ROOT = Path(__file__).resolve().parents[1]
+EOS_JUMP_S = 1000  # koşu sonu işaretinin sim_time sıçraması; pencere + watermark süresinden büyük olmalı
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -60,7 +65,9 @@ def parse_args():
     p.add_argument("--topic", default=os.environ.get("TOPIC_RAW", "traffic.raw"))
     p.add_argument("--run-id", default=os.environ.get("RUN_ID"))
     p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
-    p.add_argument("--end", type=float, help="bu simülasyon saniyesinde dur (varsayılan: .sumocfg'deki son)")
+    p.add_argument("--end", type=float,
+                   help="bu simülasyon saniyesine gelince dur, o saniye gönderilmez "
+                        "(varsayılan: config/scenarios.yaml → duration_s)")
     p.add_argument("--dry-run", action="store_true", help="Kafka'ya yazma, kayıtları ekrana bas")
     p.add_argument("--gui", action="store_true", help="sumo-gui ile aç")
     return p.parse_args()
@@ -148,6 +155,11 @@ def read_detector(det_id):
 # ---------------------------------------------------------------- ana döngü
 def main():
     a = parse_args()
+    if a.end is None:
+        # TraCI ile SUMO .sumocfg'deki bitiş süresinde durmaz, son araç çıkana kadar sürer.
+        # Her koşunun aynı sürede bitmesi için (proje dokümanı Bölüm 7) süre senaryo ayarından alınır.
+        sc = yaml.safe_load((ROOT / "config" / "scenarios.yaml").read_text(encoding="utf-8"))
+        a.end = float(sc["duration_s"])
     run_id = a.run_id or make_run_id(a.cfg, a.mode)
     junctions = load_junctions(a.network_yaml)
     n_det = sum(len(d) for *_, d in junctions)
@@ -158,6 +170,7 @@ def main():
 
     traci.start(["sumo-gui" if a.gui else "sumo", "-c", a.cfg, "--no-step-log", "true"])
     seq = 0
+    sim_time = 0.0
     try:
         # Başlangıçta sabit zamanlı program açıkça seçilir (yükleme sırasına güvenilmez)
         for _, tls, fixed, _ in junctions:
@@ -168,7 +181,7 @@ def main():
         while traci.simulation.getMinExpectedNumber() > 0:
             traci.simulationStep()
             sim_time = traci.simulation.getTime()
-            if a.end is not None and sim_time > a.end:
+            if sim_time >= a.end:  # bitiş saniyesi gönderilmez: son pencere tam 30 sn olur
                 break
 
             for jid, tls, _, dets in junctions:
@@ -198,6 +211,10 @@ def main():
         print("Durduruldu.", file=sys.stderr)
     finally:
         traci.close()
+        # Koşu sonu işareti: Spark'ın son pencereleri kapatabilmesi için watermark'ı ileri iter
+        sink.send("__eos__", {"run_id": "", "junction_id": "__eos__", "detector_id": "__eos__",
+                              "sim_time": sim_time + EOS_JUMP_S, "t0": int(time.time() * 1000),
+                              "end_of_run": run_id})
         sink.close()
         print(f"Bitti: run_id={run_id}  toplam kayıt={seq}  gönderim hatası={sink.errors}", file=sys.stderr)
 
