@@ -2,8 +2,12 @@
 config/scenarios.yaml'daki ayarlara göre her senaryo ve her seed için
 SUMO rota dosyası (.rou.xml) ve çalıştırma dosyası (.sumocfg) üretir.
 
-Çıktılar: sim/scenarios/<senaryo>/<senaryo>_seed<N>.rou.xml
+Çıktılar: sim/scenarios/<senaryo>/<senaryo>_seed<N>.rou.xml    (randomTrips ile temel talep)
+          sim/scenarios/<senaryo>/<senaryo>_seed<N>.flows.xml  (varsa ek akışlar: yoğunluk senaryoları)
           sim/scenarios/<senaryo>/<senaryo>_seed<N>.sumocfg
+
+Bir senaryo "base: normal" derse temel talebi normal senaryonun ayarlarıyla ve aynı seed'le üretilir;
+böylece yoğunluk senaryolarının temel trafiği normal senaryoyla birebir aynıdır, fark yalnızca ek akışlardır.
 
 Kullanım (repo kökünden):
   python sim/scenarios/generate_routes.py                 # tüm senaryolar
@@ -40,7 +44,24 @@ def strip_generated_header(path):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_flows(path, flows, seed):
+    """Ek akışları (yoğunluk) yazar. Varışlar rastgeledir (probability); SUMO'nun seed'i ile tekrarlanabilir."""
+    lines = []
+    for f in flows:
+        prob = f["veh_per_hour"] / 3600.0
+        lines.append(
+            f'    <flow id="{f["name"]}" from="{f["from_edge"]}" to="{f["to_edge"]}" '
+            f'begin="{f["begin_s"]}" end="{f["end_s"]}" probability="{prob:.4f}" '
+            f'departLane="best" departSpeed="max"/>  <!-- {f["veh_per_hour"]} araç/sa -->')
+    path.write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->\n"
+        "<routes>\n" + "\n".join(lines) + "\n</routes>\n",
+        encoding="utf-8", newline="\n")
+
+
 def write_sumocfg(cfg_path, net, routes, additionals, end, seed):
+    """routes: rota dosyaları listesi (aynı klasörde)."""
     d = cfg_path.parent
     add = ",".join(rel(a, d) for a in additionals)
     add_line = f'        <additional-files value="{add}"/>\n' if add else ""
@@ -49,7 +70,7 @@ def write_sumocfg(cfg_path, net, routes, additionals, end, seed):
         "<configuration>\n"
         "    <input>\n"
         f'        <net-file value="{rel(net, d)}"/>\n'
-        f'        <route-files value="{routes.name}"/>\n'
+        f'        <route-files value="{",".join(r.name for r in routes)}"/>\n'
         f"{add_line}"
         "    </input>\n"
         "    <time>\n"
@@ -64,7 +85,7 @@ def write_sumocfg(cfg_path, net, routes, additionals, end, seed):
         '        <duration-log.statistics value="true"/>\n'
         "    </report>\n"
         "</configuration>\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -92,7 +113,9 @@ def main():
 
     names = [a.scenario] if a.scenario else list(sc["scenarios"])
     for name in names:
-        s = sc["scenarios"][name]
+        s = dict(sc["scenarios"][name])
+        if "base" in s:  # temel talep başka senaryonun ayarlarıyla (ör. normal)
+            s = {**sc["scenarios"][s["base"]], **s}
         out_dir = ROOT / "sim" / "scenarios" / name
         out_dir.mkdir(parents=True, exist_ok=True)
         for seed in sc["seeds"]:
@@ -119,9 +142,17 @@ def main():
             # randomTrips'in yan ürünü olan .alt.xml dosyası gerekmez
             base.with_suffix(".rou.alt.xml").unlink(missing_ok=True)
             Path(str(routes).replace(".rou.xml", ".rou.alt.xml")).unlink(missing_ok=True)
-            write_sumocfg(base.with_suffix(".sumocfg"), net, routes, additionals, sc["duration_s"], seed)
+            route_files = [routes]
+            extra = ""
+            if s.get("extra_flows"):
+                flows = base.with_suffix(".flows.xml")
+                write_flows(flows, s["extra_flows"], seed)
+                route_files.append(flows)
+                extra = " + ek akışlar: " + ", ".join(
+                    f'{f["name"]} {f["veh_per_hour"]} araç/sa ({f["begin_s"]}-{f["end_s"]} sn)' for f in s["extra_flows"])
+            write_sumocfg(base.with_suffix(".sumocfg"), net, route_files, additionals, sc["duration_s"], seed)
             n = routes.read_text(encoding="utf-8").count("<vehicle ")
-            print(f"{name} seed {seed}: {n} araç -> {routes.relative_to(ROOT).as_posix()}")
+            print(f"{name} seed {seed}: {n} araç{extra}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 # Trafik senaryoları (proje dokümanı Bölüm 3 ve 7).
 # Rota dosyaları sim/scenarios/generate_routes.py ile bu ayarlardan üretilir.
 # Aynı seed'in rota dosyası hem sabit zamanlı hem adaptif kontrolde kullanılır (adil karşılaştırma).
+# Senaryo adlarında alt çizgi (_) kullanılmaz (docs/contracts.md Bölüm 1).
 
 seeds: [11, 22, 33]              # her senaryo en az 3 farklı tohumla çalıştırılır
 duration_s: 3600                 # simülasyon süresi (her iki kontrol yönteminde aynı)
@@ -11,3 +12,23 @@ scenarios:
     period_s: 12                 # ortalama araç üretim aralığı (12 sn ≈ saatte 300 araç)
     fringe_factor: 10            # araçlar çoğunlukla ağ kenarlarından girip çıkar (geçiş trafiği)
     min_distance_m: 300          # bundan kısa yolculuk üretilmez
+
+  # S2: ana aks boyunca ani talep artışı. Ankara Cd. (doğu) → J3 → J2 → J1 → Ahmet Akyollu Cd.
+  # Batıya giden akış üç kavşağın da ana aks dedektörlerinden geçer (e2_J3_5, e2_J2_1, e2_J1_4).
+  main-surge:
+    description: Ana aks ani talep artışı (doğudan batıya, 15 dakika)
+    base: normal                 # temel trafik normal senaryoyla birebir aynı (aynı seed)
+    extra_flows:
+      - { name: surge, from_edge: "666312397#0", to_edge: "698776017#4",
+          begin_s: 1200, end_s: 2100, veh_per_hour: 600 }
+
+    # S3: yan yoldan yüksek katılım. İstiklal Cd. → J1 → Atatürk Bulvarı (sağa dönüş).
+  # J1'de yan yolları tek faz taşır; side-priority yalnızca bu fazı uzatır.
+  # (Mesudiye → J3 denendi: J3'te üç ayrı yan yol fazı olduğu için side-priority boş yan yolları da
+  #  uzatıyor ve sabit plandan kötü sonuç veriyordu.)
+  side-inflow:
+    description: İstiklal Cd.'den J1'e yan yol katılımı (15 dakika)
+    base: normal
+    extra_flows:
+      - { name: inflow, from_edge: "-922968931#3", to_edge: "744828344#0",
+          begin_s: 1200, end_s: 2100, veh_per_hour: 450 }

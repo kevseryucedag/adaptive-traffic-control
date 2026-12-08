@@ -16,6 +16,7 @@ Her kavşak için yalnızca network.yaml → programs.alternatives'te yazan plan
 Kullanım (repo kökünden):
   python sim/network/make_alt_plans.py            # planları üret
   python sim/network/make_alt_plans.py --check    # her planı normal senaryoda dene (SUMO gerekir)
+  python sim/network/make_alt_plans.py --check --cfg sim/scenarios/main-surge/main-surge_seed11.sumocfg
 """
 import argparse
 import os
@@ -113,16 +114,17 @@ def generate(nw):
 
     for jid, plan, base, durs, kinds in summary:
         tag = "".join({"main": "M", "side": "S", "neutral": "n", "yellow": "."}[k] for k in kinds)
-        print(f"{jid} {plan:16s} döngü {sum(base)} → {sum(durs)} sn  fazlar {durs}  [{tag}]")
+        print(f"{jid} {plan:16s} döngü {sum(base)} -> {sum(durs)} sn  fazlar {durs}  [{tag}]")
     print(f"-> {out_path.relative_to(ROOT).as_posix()}")
     return summary
 
 
-def check(nw):
-    """Her planı tüm koşu boyunca sabit tutup normal senaryoda dener (sağlama testi)."""
+def check(nw, cfg=None):
+    """Her planı tüm koşu boyunca sabit tutup bir senaryoda dener (sağlama testi)."""
     import traci
     sc = nw["generation"]["fixed_plan"]
-    cfg = ROOT / "sim" / "scenarios" / sc["demand_scenario"] / f"{sc['demand_scenario']}_seed{sc['demand_seed']}.sumocfg"
+    cfg = (ROOT / cfg) if cfg else \
+        ROOT / "sim" / "scenarios" / sc["demand_scenario"] / f"{sc['demand_scenario']}_seed{sc['demand_seed']}.sumocfg"
     plans = ["fixed", "main-long-green", "side-priority"]
     print(f"\nSağlama testi: {cfg.relative_to(ROOT).as_posix()} (plan tüm koşu boyunca sabit)")
     for plan in plans:
@@ -139,18 +141,25 @@ def check(nw):
                 traci.simulationStep()
                 teleports += traci.simulation.getStartingTeleportNumber()
             traci.close()
-            waits = [float(t.get("waitingTime")) for t in ET.parse(trip).getroot().iter("tripinfo")]
-        print(f"  {plan:16s} araç {len(waits):4d}  ort. bekleme {sum(waits) / len(waits):6.2f} sn  teleport {teleports}")
+            trips = list(ET.parse(trip).getroot().iter("tripinfo"))
+            waits = [float(t.get("waitingTime")) for t in trips]
+            # Toplam gecikme = yolda kaybedilen süre + ağa giremeden girişte bekleme.
+            # Kuyruk giriş noktasına taşınca gecikme departDelay'e yazılır; sadece waitingTime buna kör kalır.
+            delays = [float(t.get("timeLoss")) + float(t.get("departDelay")) for t in trips]
+        print(f"  {plan:16s} araç {len(trips):4d}  ort. bekleme {sum(waits) / len(trips):6.1f} sn  "
+              f"ort. toplam gecikme {sum(delays) / len(trips):6.1f} sn  teleport {teleports}")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--check", action="store_true", help="planları normal senaryoda dene")
+    p.add_argument("--check", action="store_true", help="planları bir senaryoda dene")
+    p.add_argument("--cfg", help="--check için .sumocfg (varsayılan: normal senaryo)")
     a = p.parse_args()
+    sys.stdout.reconfigure(errors="replace")  # Windows konsolunda/borusunda karakter hatası olmasın
     nw = yaml.safe_load((ROOT / "config" / "network.yaml").read_text(encoding="utf-8"))
     generate(nw)
     if a.check:
-        check(nw)
+        check(nw, a.cfg)
 
 
 if __name__ == "__main__":
