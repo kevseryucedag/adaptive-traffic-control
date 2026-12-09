@@ -87,6 +87,8 @@ docker compose exec clickhouse clickhouse-client --user traffic --password traff
 
 Grafana: http://localhost:3000 → Connections → Data sources → ClickHouse → **Test**
 
+Dashboard: **Dashboards → Adaptif Trafik → Adaptif Trafik – Canlı İzleme**. Üstteki **Koşu** listesinden koşu seçilir (en yenisi varsayılan). Grafikler gerçek saate göre çizilir; eski bir koşu için zaman aralığını o koşunun saatine ayarlayın. Dashboard `grafana/make_dashboard.py` ile koddan üretilir; değişiklikten sonra `python grafana/make_dashboard.py` çalıştırın (Grafana 30 sn içinde yeniden yükler).
+
 > Varsayılan kullanıcı adı/şifreler (`.env.example`) yalnızca yerel geliştirme içindir; gerçek bir ortamda `.env` içinde değiştirilmelidir.
 
 ## Klasör yapısı
