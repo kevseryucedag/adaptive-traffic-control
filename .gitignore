@@ -224,3 +224,5 @@ __marimo__/
 
 # SUMO simÃ¼lasyon Ã§Ä±ktÄ±larÄ±
 e2_output.xml
+# Deney koşturucu sonuçları (deneme koşuları; nihai sonuçlar Hafta 4'te ayrıca eklenecek)
+experiments/results/
