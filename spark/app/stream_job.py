@@ -9,6 +9,8 @@ Akış:
      (ör. o saniyedeki kavşak kuyruğu = dedektörlerdeki duran araç toplamı).
   4. Aşama 2: saniyelik değerler pencereye (varsayılan 30 sn tumbling) toplanır;
      ortalama/maksimum kuyruk, araç ağırlıklı bekleme ve hız, doluluk (tüm/ana/yan) hesaplanır.
+     En dolu yaklaşım: her dedektörün pencere boyunca ortalama doluluğu bulunur, en büyüğü ve onun
+     yönü (main/side) yazılır (max_approach_occupancy_pct, max_approach).
   5. Düşük/orta/yüksek düzey, thresholds.yaml -> levels eşiklerine göre belirlenir.
   6. Sonuç traffic.metrics'e yazılır; t1 = yazma anı (epoch ms).
      ClickHouse bu topic'i Kafka Engine ile kendisi okur (Spark ClickHouse'a yazmaz).
@@ -211,6 +213,7 @@ def main():
                        F.sum(F.when(F.col("approach") == "main", 1)).alias("main_n"),
                        F.sum(F.when(F.col("approach") == "side", F.col("occupancy_pct"))).alias("side_sum"),
                        F.sum(F.when(F.col("approach") == "side", 1)).alias("side_n"),
+                       F.collect_list(F.struct("detector_id", "approach", "occupancy_pct")).alias("dets"),
                        F.max_by("active_program", "sim_time").alias("program"),
                        F.max("t0").alias("t0_max")))
 
@@ -230,8 +233,20 @@ def main():
                      F.sum("occ_sum").alias("occ_sum"), F.sum("rec").alias("record_count"),
                      F.sum("main_sum").alias("main_sum"), F.sum("main_n").alias("main_n"),
                      F.sum("side_sum").alias("side_sum"), F.sum("side_n").alias("side_n"),
+                     F.flatten(F.collect_list("dets")).alias("dets"),
                      F.max_by("program", "sec.end").alias("active_program"),
                      F.max("t0_max").alias("t0_max")))
+
+    # En dolu yaklaşım: her dedektörün pencere ortalaması → en büyüğü (yapı ilk alana, occ'ye göre sıralanır).
+    # Tüm dedektörlerin ortalaması boş yaklaşımlarla sulanır; tek bir yaklaşımdaki yoğunluğu (ör. yan yol) gizler.
+    max_approach = F.expr("""
+        array_max(transform(array_distinct(transform(dets, x -> x.detector_id)), d ->
+            named_struct(
+                'occ', aggregate(filter(dets, x -> x.detector_id = d), 0D,
+                                 (acc, x) -> acc + coalesce(x.occupancy_pct, 0D))
+                       / size(filter(dets, x -> x.detector_id = d)),
+                'approach', filter(dets, x -> x.detector_id = d)[0].approach,
+                'detector_id', d)))""")
 
     det_map = F.create_map(*[x for k, v in DETECTORS_PER_JUNCTION.items() for x in (F.lit(k), F.lit(v))])
 
@@ -239,6 +254,8 @@ def main():
                .withColumn("avg_occupancy_pct", F.col("occ_sum") / F.col("record_count"))
                .withColumn("main_occupancy_pct", F.coalesce(weighted(F.col("main_sum"), F.col("main_n")), F.lit(0.0)))
                .withColumn("side_occupancy_pct", weighted(F.col("side_sum"), F.col("side_n")))
+               .withColumn("max_appr", max_approach)
+               .withColumn("max_approach_occupancy_pct", F.col("max_appr.occ"))
                .withColumn("avg_wait_s", weighted(F.col("w_num"), F.col("w_den")))
                .withColumn("avg_accum_wait_s", weighted(F.col("aw_num"), F.col("aw_den")))
                .withColumn("level_wait", weighted(F.col("lw_num"), F.col("lw_den")))
@@ -262,6 +279,9 @@ def main():
                        F.round("avg_occupancy_pct", 3).alias("avg_occupancy_pct"),
                        F.round("main_occupancy_pct", 3).alias("main_occupancy_pct"),
                        F.round("side_occupancy_pct", 3).alias("side_occupancy_pct"),
+                       F.round("max_approach_occupancy_pct", 3).alias("max_approach_occupancy_pct"),
+                       F.col("max_appr.approach").alias("max_approach"),
+                       F.col("max_appr.detector_id").alias("max_approach_detector"),
                        "level", "active_program",
                        F.col("record_count").cast("int").alias("record_count"),
                        "expected_count", "t0_max"))
