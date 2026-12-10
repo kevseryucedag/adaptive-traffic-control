@@ -1,0 +1,13 @@
+# Grafana açılırken bu klasördeki dashboard JSON dosyalarını yükler (provisioning; elle ayar yok).
+# JSON dosyaları grafana/make_dashboard.py ile üretilir.
+apiVersion: 1
+
+providers:
+  - name: adaptive-traffic
+    folder: Adaptif Trafik
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards
