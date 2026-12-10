@@ -166,7 +166,14 @@ Kontrol türü ve simülasyon hızı `.env` dosyasından seçilir:
 | `CONTROL_MODE` | `fixed` (sabit zamanlı) / `adaptive` (eşik tabanlı) |
 | `SIM_SPEED` | Simülasyonun gerçek zamanın kaç katı hızda koşacağı (varsayılan 5) |
 
-*(Deney koşturucu Hafta 3–4'te eklenecek: 3 senaryo × 2 kontrol türü × 3 tohum)*
+Tüm deney matrisi (senaryo × kontrol türü × seed) tek komutla çalışır; her koşuda Spark koşuya özel `RUN_ID` ile yeniden başlatılır (koşu izolasyonu), `runs` tablosu güncellenir ve süreklilik özeti `experiments/results/runs.csv` dosyasına yazılır:
+
+```bash
+python experiments/run_matrix.py --dry-run                    # planı göster
+python experiments/run_matrix.py --modes fixed                # 3 senaryo × 3 seed, sabit zamanlı
+python experiments/run_matrix.py                              # tam matris (adaptive için karar servisi gerekir)
+python experiments/run_matrix.py --scenarios normal --seeds 11 --modes fixed --end 900   # kısa deneme
+```
 
 ## Sorun giderme
 
