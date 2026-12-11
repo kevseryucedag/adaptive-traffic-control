@@ -164,6 +164,25 @@ services:
       start_period: 40s
     restart: unless-stopped
 
+  # Karar servisi: traffic.metrics → eşik kuralları → signal.commands (docs/contracts.md Bölüm 9)
+  # Sürekli çalışır; yalnızca adaptive koşulara komut üretir.
+  controller:
+    build:
+      context: ./controller
+    image: adaptive-traffic/controller:latest
+    hostname: controller
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL}
+      TOPIC_METRICS: ${TOPIC_METRICS}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS}
+      CONFIG_DIR: /app/config
+    volumes:
+      - ./config:/app/config:ro
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 # SUMO + producer (sim runner): ölçümleri traffic.raw'a gönderir (docs/contracts.md Bölüm 6)
   # Her çalıştırma bir koşudur ve simülasyon bitince kapanır. "docker compose up" ile otomatik başlamaz;
   # koşu başlatmak için:  docker compose run --rm sumo-producer

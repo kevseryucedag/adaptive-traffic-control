@@ -22,9 +22,13 @@ levels:                          # Düşük / Orta / Yüksek yoğunluk eşikleri
   wait_field: wait_s             # bekleme eşiğinde kullanılacak alan: wait_s | accum_wait_s
   combine: max                   # göstergelerden en yüksek düzey geçerli
 
-control:                         # Karar servisi kuralları
-  consecutive_high_windows: 3    # N: yüksek düzey N ardışık pencere sürerse plan değişir
-  hysteresis:
-    enter_high_occupancy_pct: 60 # yüksek plana geçiş eşiği
-    exit_high_occupancy_pct: 45  # normal plana dönüş eşiği (daha düşük → titreşim önlenir)
-  min_control_interval_s: 90     # aynı kavşakta iki plan değişikliği arası en az süre
+control:                         # Karar servisi kuralları (controller/logic.py)
+  consecutive_high_windows: 3    # N: düzey N ardışık pencere enter_level'da kalırsa yoğun plana geçilir
+  hysteresis:                    # iki ayrı düzeyle geçiş: arada kalan düzeyde plan değişmez (titreşim önlenir)
+    enter_level: high            # yoğun plana geçiş düzeyi
+    exit_level: low              # sabit plana dönüş düzeyi (enter_level'dan düşük olmalı)
+    consecutive_exit_windows: 2  # M: düzey M ardışık pencere exit_level'da kalırsa sabit plana dönülür
+  min_control_interval_s: 90     # aynı kavşakta iki plan değişikliği arası en az süre (sim s)
+  direction_programs:            # yoğun yöne göre seçilecek plan (network.yaml → alternatives)
+    main: main-long-green
+    side: side-priority
