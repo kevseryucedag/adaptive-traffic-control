@@ -1,10 +1,11 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.4 — ekip tarafından onaylandı.
+> **Durum:** v1.5 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
 > v1.3 değişikliği: koşunun son pencerelerinin de yazılması için koşu sonu işareti; koşu süresi (Bölüm 6).
 > v1.4 değişikliği: watermark 10 → 2 sn; `SIM_SPEED` = 5 entegrasyon ölçümüyle kesinleşti (Bölüm 2).
+> v1.5 değişikliği: en dolu yaklaşım göstergesi `max_approach_occupancy_pct`, `max_approach`, `max_approach_detector` (Bölüm 7, 8).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -199,6 +200,8 @@ Her kavşak ve her pencere için:
 | `avg_occupancy_pct` | Kavşağın tüm dedektörlerinin doluluk ortalaması |
 | `main_occupancy_pct` | Yalnızca `approach=main` dedektörlerin doluluk ortalaması |
 | `side_occupancy_pct` | Yalnızca `approach=side` dedektörlerin doluluk ortalaması; kavşakta yan dedektör yoksa `null` |
+| `max_approach_occupancy_pct` | Her dedektörün pencere boyunca ortalama doluluğu → en büyüğü (en dolu yaklaşım) |
+| `max_approach`, `max_approach_detector` | En dolu yaklaşımın yönü (`main` / `side`) ve dedektör ID'si |
 | `level` | `config/thresholds.yaml` → `levels` eşiklerine göre `low` / `medium` / `high` |
 
 Spark yalnızca düzeyi hesaplar; plan değiştirme kararı vermez (analiz ve kontrol ayrı).
@@ -224,6 +227,9 @@ Varsayılan `wait_s`; son seçim Hafta 3 kalibrasyonunda yapılır.
 | `avg_occupancy_pct` | float | % | |
 | `main_occupancy_pct` | float | % | Ana aks dedektörleri |
 | `side_occupancy_pct` | float \| null | % | Yan yol dedektörleri; yoksa `null` |
+| `max_approach_occupancy_pct` | float \| null | % | En dolu yaklaşımın (dedektörün) pencere ortalaması doluluğu |
+| `max_approach` | string | — | En dolu yaklaşımın yönü: `main` / `side` |
+| `max_approach_detector` | string | — | En dolu yaklaşımın dedektör ID'si |
 | `level` | string | — | `low` / `medium` / `high` |
 | `active_program` | string | — | Penceredeki son sinyal programı |
 | `record_count` | int | — | Pencereye düşen raw kayıt sayısı |
@@ -233,7 +239,7 @@ Varsayılan `wait_s`; son seçim Hafta 3 kalibrasyonunda yapılır.
 
 Örnek:
 ```json
-{"run_id": "normal_s11_adaptive_20261209T1430", "junction_id": "J1", "window_start": 420.0, "window_end": 450.0, "avg_queue_veh": 6.3, "max_queue_veh": 11, "avg_wait_s": 17.2, "avg_accum_wait_s": 24.8, "avg_speed_mps": 2.4, "avg_occupancy_pct": 41.5, "main_occupancy_pct": 52.0, "side_occupancy_pct": 20.5, "level": "medium", "active_program": "fixed", "record_count": 120, "expected_count": 120, "t0_max": 1796500004010, "t1": 1796500006532}
+{"run_id": "normal_s11_adaptive_20261209T1430", "junction_id": "J1", "window_start": 420.0, "window_end": 450.0, "avg_queue_veh": 6.3, "max_queue_veh": 11, "avg_wait_s": 17.2, "avg_accum_wait_s": 24.8, "avg_speed_mps": 2.4, "avg_occupancy_pct": 41.5, "main_occupancy_pct": 52.0, "side_occupancy_pct": 20.5, "max_approach_occupancy_pct": 61.0, "max_approach": "main", "max_approach_detector": "e2_J1_4", "level": "medium", "active_program": "fixed", "record_count": 120, "expected_count": 120, "t0_max": 1796500004010, "t1": 1796500006532}
 ```
 
 ---
