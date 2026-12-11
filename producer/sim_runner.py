@@ -5,18 +5,24 @@ SUMO'yu TraCI ile çalıştırır ve her simülasyon saniyesinde, her E2 dedekt�
 traffic.raw kaydını Kafka'ya gönderir. Simülasyon SIM_SPEED ile gerçek zamanın belirli
 bir katı hızında koşar (ör. 5 → 1 simülasyon saniyesi = 0,2 gerçek saniye).
 
-Hafta 2 kapsamı: ölçüm yayını (traffic.raw) ve koşu sonu işareti.
+Kapsam: ölçüm yayını (traffic.raw), koşu sonu işareti ve adaptive modda komut uygulama.
 
 Koşu sonu işareti (docs/contracts.md Bölüm 6): Koşu bitince tek bir kayıt gönderilir: run_id boş,
 sim_time son saniyenin EOS_JUMP_S ilerisinde. Spark bunu yalnızca watermark'ı ilerletip koşunun son
 pencerelerini kapatmak için kullanır, sonra atar. ClickHouse run_id boş kayıtları almaz.
-Hafta 3'te eklenecek: signal.commands dinleme, döngü sonunda setProgram(), signal.applied.
+
+Komut uygulama (docs/contracts.md Bölüm 3, 10, 11): Yalnızca adaptive modda signal.commands dinlenir
+(fixed modda komutlar yok sayılır). Bu koşunun komutu kavşağın döngüsü bitince (faz 0'a dönüşte)
+setProgram() ile uygulanır ve sonuç signal.applied'a yazılır (t3). Aynı kavşak için bekleyen komut varken
+yenisi gelirse eskisi "superseded" olarak raporlanır; koşu biterken uygulanamamış komut "run_ended" olur.
 
 Ayarlar (öncelik sırası: komut satırı > ortam değişkeni > repo kökündeki .env):
   SIM_CONFIG      .sumocfg yolu                     (varsayılan: normal seed 11)
   SIM_SPEED       gerçek zamanın kaç katı; 0 = bekleme yok, mümkün olan en hızlı
   CONTROL_MODE    fixed | adaptive  (run_id'ye yazılır)
   TOPIC_RAW       traffic.raw topic adı
+  TOPIC_COMMANDS  signal.commands topic adı (adaptive)
+  TOPIC_APPLIED   signal.applied topic adı (adaptive)
   KAFKA_BOOTSTRAP Kafka adresi. Container içinde kafka:9092; bilgisayardan localhost:<KAFKA_HOST_PORT>
   RUN_ID          verilirse aynen kullanılır (deney koşturucu verir); yoksa üretilir
 
@@ -63,6 +69,8 @@ def parse_args():
     p.add_argument("--bootstrap", default=os.environ.get(
         "KAFKA_BOOTSTRAP", f"localhost:{os.environ.get('KAFKA_HOST_PORT', '29092')}"))
     p.add_argument("--topic", default=os.environ.get("TOPIC_RAW", "traffic.raw"))
+    p.add_argument("--commands-topic", default=os.environ.get("TOPIC_COMMANDS", "signal.commands"))
+    p.add_argument("--applied-topic", default=os.environ.get("TOPIC_APPLIED", "signal.applied"))
     p.add_argument("--run-id", default=os.environ.get("RUN_ID"))
     p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
     p.add_argument("--end", type=float,
@@ -130,6 +138,46 @@ class PrintSink:
         pass
 
 
+class CommandSource:
+    """signal.commands okuyucu (yalnızca adaptive). Koşu başından sonra gelen komutları okur."""
+
+    def __init__(self, bootstrap, topic, run_id):
+        from confluent_kafka import Consumer, TopicPartition, OFFSET_END
+        self.run_id = run_id
+        self.c = Consumer({"bootstrap.servers": bootstrap, "group.id": f"sim-runner-{run_id}",
+                           "enable.auto.commit": False, "auto.offset.reset": "latest"})
+        md = self.c.list_topics(topic, timeout=10)
+        if topic not in md.topics or md.topics[topic].error is not None:
+            sys.exit(f"Kafka'da '{topic}' topic'i yok. docker compose up -d ile kafka-init çalıştı mı?")
+        self.c.assign([TopicPartition(topic, p, OFFSET_END) for p in md.topics[topic].partitions])
+
+    def poll(self):
+        """Bu koşuya ait yeni komutlar (liste)."""
+        out = []
+        for msg in self.c.consume(num_messages=100, timeout=0):
+            if msg.error():
+                continue
+            try:
+                cmd = json.loads(msg.value())
+            except (ValueError, TypeError):
+                continue
+            if cmd.get("run_id") == self.run_id:
+                out.append(cmd)
+        return out
+
+    def close(self):
+        self.c.close()
+
+
+def applied_record(cmd, old_program, applied, error, received_sim_time, sim_time_applied):
+    """signal.applied kaydı (contracts.md Bölüm 11)."""
+    return {"run_id": cmd["run_id"], "command_id": cmd["command_id"], "junction_id": cmd["junction_id"],
+            "old_program_id": old_program, "new_program_id": cmd["new_program_id"],
+            "applied": applied, "error": error, "window_end": cmd.get("window_end"),
+            "received_sim_time": received_sim_time, "sim_time_applied": sim_time_applied,
+            "t0": cmd.get("t0"), "t1": cmd.get("t1"), "t2": cmd.get("t2"), "t3": int(time.time() * 1000)}
+
+
 # ---------------------------------------------------------------- ölçüm
 def mean_or_none(values):
     return round(sum(values) / len(values), 2) if values else None
@@ -164,6 +212,12 @@ def main():
     junctions = load_junctions(a.network_yaml)
     n_det = sum(len(d) for *_, d in junctions)
     sink = PrintSink() if a.dry_run else KafkaSink(a.bootstrap, a.topic)
+    adaptive = a.mode == "adaptive" and not a.dry_run
+    commands = CommandSource(a.bootstrap, a.commands_topic, run_id) if adaptive else None
+    applied_sink = KafkaSink(a.bootstrap, a.applied_topic) if adaptive else None
+    tls_of = {jid: tls for jid, tls, _, _ in junctions}
+    pending = {}      # junction_id -> (komut, alındığı sim_time)
+    last_phase = {}   # junction_id -> önceki adımdaki faz
 
     print(f"run_id={run_id}  cfg={a.cfg}  speed={str(a.speed) + 'x' if a.speed else 'beklemesiz'}  mode={a.mode}  "
           f"dedektör={n_det}  hedef={'ekran' if a.dry_run else a.bootstrap + '/' + a.topic}", file=sys.stderr)
@@ -184,9 +238,34 @@ def main():
             if sim_time >= a.end:  # bitiş saniyesi gönderilmez: son pencere tam 30 sn olur
                 break
 
+            if adaptive:
+                for cmd in commands.poll():
+                    jid = cmd.get("junction_id")
+                    if jid not in tls_of:
+                        continue
+                    if jid in pending:   # bekleyen komut varken yenisi geldi: eskisi iptal
+                        old_cmd, old_recv = pending[jid]
+                        applied_sink.send(jid, applied_record(old_cmd, traci.trafficlight.getProgram(tls_of[jid]),
+                                                              False, "superseded", old_recv, None))
+                    pending[jid] = (cmd, sim_time)
+
             for jid, tls, _, dets in junctions:
-                program = traci.trafficlight.getProgram(tls)
                 phase = traci.trafficlight.getPhase(tls)
+                # Döngü sonu (faz 0'a dönüş): bekleyen komut güvenle uygulanır
+                if adaptive and jid in pending and phase == 0 and last_phase.get(jid, 0) != 0:
+                    cmd, recv = pending.pop(jid)
+                    old_program = traci.trafficlight.getProgram(tls)
+                    try:
+                        traci.trafficlight.setProgram(tls, cmd["new_program_id"])
+                        traci.trafficlight.setPhase(tls, 0)   # yeni programın döngüsü baştan başlar
+                        rec = applied_record(cmd, old_program, True, None, recv, sim_time)
+                    except traci.TraCIException as e:
+                        rec = applied_record(cmd, old_program, False, str(e), recv, None)
+                    applied_sink.send(jid, rec)
+                    print(f"sim={sim_time:.0f}s  {jid}: {old_program} -> {cmd['new_program_id']} "
+                          f"({cmd.get('reason')}, uygulandı={rec['applied']})", file=sys.stderr)
+                last_phase[jid] = phase
+                program = traci.trafficlight.getProgram(tls)
                 for det_id, approach in dets:
                     seq += 1
                     rec = {"run_id": run_id, "seq": seq, "junction_id": jid, "detector_id": det_id,
@@ -210,6 +289,11 @@ def main():
     except KeyboardInterrupt:
         print("Durduruldu.", file=sys.stderr)
     finally:
+        if adaptive:
+            for jid, (cmd, recv) in pending.items():   # koşu bitti, uygulanamayan komutlar
+                applied_sink.send(jid, applied_record(cmd, cmd.get("old_program_id"), False, "run_ended", recv, None))
+            applied_sink.close()
+            commands.close()
         traci.close()
         # Koşu sonu işareti: Spark'ın son pencereleri kapatabilmesi için watermark'ı ileri iter
         sink.send("__eos__", {"run_id": "", "junction_id": "__eos__", "detector_id": "__eos__",

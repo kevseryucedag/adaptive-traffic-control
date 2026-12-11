@@ -1,0 +1,3 @@
+# Karar servisi bağımlılıkları
+pyyaml
+confluent-kafka

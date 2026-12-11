@@ -1,11 +1,12 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.5 — ekip tarafından onaylandı.
+> **Durum:** v1.6 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
 > v1.3 değişikliği: koşunun son pencerelerinin de yazılması için koşu sonu işareti; koşu süresi (Bölüm 6).
 > v1.4 değişikliği: watermark 10 → 2 sn; `SIM_SPEED` = 5 entegrasyon ölçümüyle kesinleşti (Bölüm 2).
 > v1.5 değişikliği: en dolu yaklaşım göstergesi `max_approach_occupancy_pct`, `max_approach`, `max_approach_detector` (Bölüm 7, 8).
+> v1.6 değişikliği: karar kuralları düzeye göre hysteresis ile kesinleşti; karar servisi kontrol türünü `run_id`'den okur; `run_ended` hatası (Bölüm 9, 10, 11).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -246,7 +247,22 @@ Varsayılan `wait_s`; son seçim Hafta 3 kalibrasyonunda yapılır.
 
 ## 9. `signal.commands` (karar servisi → sim runner)
 
-Yalnızca `CONTROL_MODE=adaptive` iken yayınlanır (Bölüm 3).
+Yalnızca `adaptive` koşular için yayınlanır (Bölüm 3). Karar servisi sürekli çalışan tek bir servis olduğundan
+koşunun kontrol türünü `run_id`'deki `<kontrol>` kısmından okur (Bölüm 1); `fixed` koşulara komut üretmez.
+
+**Karar kuralları** (`controller/logic.py`; değerler `config/thresholds.yaml` → `control`):
+
+| Kural | Ayar | Değer |
+|---|---|---|
+| Kavşak sabit plandayken düzey N ardışık pencere `enter_level` ise → `enter_high` | `consecutive_high_windows`, `hysteresis.enter_level` | 3, `high` |
+| Kavşak yoğun plandayken düzey M ardışık pencere `exit_level` veya altındaysa → `exit_high` | `hysteresis.consecutive_exit_windows`, `hysteresis.exit_level` | 2, `low` |
+| Aynı kavşakta iki plan değişikliği arası en az süre (sim s, pencere bitişine göre) | `min_control_interval_s` | 90 |
+| Yön → plan eşlemesi | `direction_programs` | `main`: `main-long-green`, `side`: `side-priority` |
+
+Hysteresis düzeyle uygulanır: giriş `high`, çıkış `low` olduğu için arada kalan `medium` düzeyinde plan değişmez (titreşim önlenir).
+Doluluk eşiğiyle (ör. %60 / %45) uygulanmaz; koşularda doluluk ortalaması %20'yi geçmediği, `high` düzeyi çoğunlukla kuyruk
+eşiğinden geldiği için tek gösterge yerine üç göstergeyi birleştiren `level` kullanılır.
+Ardışıklık pencerelerin art arda gelmesiyle sayılır; araya eksik pencere girerse sayaçlar sıfırlanır.
 
 **Plan seçim kuralı:**
 
@@ -254,9 +270,9 @@ Yalnızca `CONTROL_MODE=adaptive` iken yayınlanır (Bölüm 3).
 |---|---|
 | `enter_high` ve `side_occupancy_pct > main_occupancy_pct` | `side-priority` |
 | `enter_high` ve diğer tüm durumlar (J2 dahil, `side_occupancy_pct = null`) | `main-long-green` |
-| `exit_high` (yoğunluk hysteresis çıkış eşiğinin altına indi) | `fixed` |
+| `exit_high` (düzey M ardışık pencere `exit_level` veya altında) | `fixed` |
 
-N ardışık pencere, hysteresis ve minimum kontrol aralığı değerleri `config/thresholds.yaml` → `control` bölümünden okunur.
+Seçilen plan kavşağın `network.yaml` → `alternatives` listesinde yoksa ana aks planı kullanılır.
 
 **Sınırlılık (v1.0):** Kavşak yüksek durumdayken baskın yön değişirse (ör. `main-long-green` aktifken yan yol daha yoğun hale gelirse)
 doğrudan diğer alternatife geçilmez; önce `exit_high` ile `fixed`'e dönülür. S2 (ana aks) ve S3 (yan yol) ayrı senaryolar olduğundan
@@ -289,6 +305,9 @@ bu durum pratikte nadirdir. Gerekirse yön değişimi için ayrı bir hysteresis
   Böylece ışık sarı fazı atlamadan güvenli biçimde yeni programa geçer.
 - Aynı kavşak için bekleyen bir komut varken yenisi gelirse, eskisi iptal edilir ve son gelen uygulanır
   (iptal edilen komut `applied=false`, `error="superseded"` ile raporlanır).
+- Koşu, bekleyen komut uygulanamadan biterse komut `applied=false`, `error="run_ended"` ile raporlanır.
+- Yalnızca kendi `run_id`'sine ait komutlar uygulanır; sim runner `signal.commands`'ı koşu başladığı andan itibaren okur.
+- `setProgram()` sonrası yeni programın döngüsü faz 0'dan başlatılır.
 - `t3`, `setProgram()` çağrısının **gerçekten yapıldığı** andır (komutun alındığı an değil).
 
 ---
@@ -303,7 +322,7 @@ bu durum pratikte nadirdir. Gerekirse yön değişimi için ayrı bir hysteresis
 | `old_program_id` | string | — | |
 | `new_program_id` | string | — | |
 | `applied` | bool | — | Komut başarıyla uygulandı mı |
-| `error` | string \| null | — | Uygulanamadıysa nedeni (ör. `superseded`) |
+| `error` | string \| null | — | Uygulanamadıysa nedeni: `superseded`, `run_ended` veya SUMO hata mesajı |
 | `window_end` | float | s (sim) | Komuttan kopyalanır |
 | `received_sim_time` | float | s (sim) | Komutun sim runner'a ulaştığı simülasyon anı |
 | `sim_time_applied` | float | s (sim) | Komutun SUMO'da uygulandığı simülasyon anı (döngü sonu) |
