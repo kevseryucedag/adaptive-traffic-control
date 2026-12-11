@@ -135,6 +135,45 @@ panels.append(stat("Ortalama işlenen kayıt/sn",
                    "WHERE ts BETWEEN ${__from} AND ${__to} AND num_input_rows > 0",
                    x=18, y=32, w=6, unit="none"))
 
+# --- Satır 7: kontrol değişiklikleri (karar servisi, Bölüm 9-11)
+PROGRAM_MAP = [{"type": "value", "options": {
+    "fixed": {"text": "sabit", "color": "#8e8e8e", "index": 0},
+    "main-long-green": {"text": "ana aks uzun yeşil", "color": "blue", "index": 1},
+    "side-priority": {"text": "yan yol öncelikli", "color": "purple", "index": 2}}}]
+program_cols = ", ".join(f"anyIf(active_program, junction_id = '{j}') AS {j}" for j in JUNCTIONS)
+panels.append({
+    "id": pid(), "type": "state-timeline", "title": "Sinyal planı zaman çizelgesi", "datasource": DS,
+    "description": "Her kavşakta SUMO'da uygulanan program (metrics.active_program); renk değişimi = plan değişikliği",
+    "gridPos": {"x": 0, "y": 36, "w": 24, "h": 6},
+    "targets": [target(f"""SELECT toDateTime64(max(t1) / 1000, 3) AS time, {program_cols}
+                           FROM metrics WHERE {RUN} GROUP BY window_start ORDER BY time""")],
+    "fieldConfig": {"defaults": {"mappings": PROGRAM_MAP, "noValue": "veri yok", "color": {"mode": "fixed"},
+                                 "custom": {"fillOpacity": 80, "lineWidth": 0}},
+                    "overrides": []},
+    "options": {"showValue": "never", "mergeValues": True, "rowHeight": 0.8, "alignValue": "left",
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                "tooltip": {"mode": "single", "sort": "none"}}})
+
+panels.append({
+    "id": pid(), "type": "table", "title": "Kontrol kararları", "datasource": DS,
+    "description": "Karar servisinin komutları (decisions) ve SUMO'da uygulanma sonucu (applied)",
+    "gridPos": {"x": 0, "y": 42, "w": 24, "h": 8},
+    "targets": [target(f"""SELECT d.junction_id AS `Kavşak`, d.window_end AS `Karar (sim sn)`,
+                           d.old_program_id AS `Eski plan`, d.new_program_id AS `Yeni plan`, d.reason AS `Neden`,
+                           JSONExtractInt(d.trigger, 'consecutive_windows') AS `Ardışık pencere`,
+                           if(a.command_id = '', 'bekliyor', if(a.applied, 'evet', 'hayır')) AS `Uygulandı`,
+                           if(a.applied, toString(a.sim_time_applied), '') AS `Uygulama (sim sn)`,
+                           ifNull(a.error, '') AS `Hata`,
+                           if(a.applied, a.t3 - a.t0, NULL) AS `Uçtan uca (ms)`
+                           FROM decisions AS d LEFT JOIN applied AS a ON a.command_id = d.command_id
+                           WHERE d.{RUN} ORDER BY d.window_end DESC""")],
+    "fieldConfig": {"defaults": {"custom": {"align": "center"}, "noValue": "karar yok"},
+                    "overrides": [{"matcher": {"id": "byRegexp", "options": "Eski plan|Yeni plan"},
+                                   "properties": [{"id": "mappings", "value": PROGRAM_MAP},
+                                                  {"id": "custom.cellOptions",
+                                                   "value": {"type": "color-background"}}]}]},
+    "options": {"showHeader": True, "cellHeight": "sm"}})
+
 dashboard = {
     "uid": "traffic-live",
     "title": "Adaptif Trafik – Canlı İzleme",
