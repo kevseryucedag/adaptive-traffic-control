@@ -1160,6 +1160,167 @@
         "orientation": "auto",
         "wideLayout": true
       }
+    },
+    {
+      "id": 18,
+      "type": "state-timeline",
+      "title": "Sinyal planı zaman çizelgesi",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "description": "Her kavşakta SUMO'da uygulanan program (metrics.active_program); renk değişimi = plan değişikliği",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "rawSql": "SELECT toDateTime64(max(t1) / 1000, 3) AS time, anyIf(active_program, junction_id = 'J1') AS J1, anyIf(active_program, junction_id = 'J2') AS J2, anyIf(active_program, junction_id = 'J3') AS J3 FROM metrics WHERE run_id = '${run_id}' GROUP BY window_start ORDER BY time",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "fixed": {
+                  "text": "sabit",
+                  "color": "#8e8e8e",
+                  "index": 0
+                },
+                "main-long-green": {
+                  "text": "ana aks uzun yeşil",
+                  "color": "blue",
+                  "index": 1
+                },
+                "side-priority": {
+                  "text": "yan yol öncelikli",
+                  "color": "purple",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "noValue": "veri yok",
+          "color": {
+            "mode": "fixed"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8,
+        "alignValue": "left",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Kontrol kararları",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "description": "Karar servisinin komutları (decisions) ve SUMO'da uygulanma sonucu (applied)",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "rawSql": "SELECT d.junction_id AS `Kavşak`, d.window_end AS `Karar (sim sn)`, d.old_program_id AS `Eski plan`, d.new_program_id AS `Yeni plan`, d.reason AS `Neden`, JSONExtractInt(d.trigger, 'consecutive_windows') AS `Ardışık pencere`, if(a.command_id = '', 'bekliyor', if(a.applied, 'evet', 'hayır')) AS `Uygulandı`, if(a.applied, toString(a.sim_time_applied), '') AS `Uygulama (sim sn)`, ifNull(a.error, '') AS `Hata`, if(a.applied, a.t3 - a.t0, NULL) AS `Uçtan uca (ms)` FROM decisions AS d LEFT JOIN applied AS a ON a.command_id = d.command_id WHERE d.run_id = '${run_id}' ORDER BY d.window_end DESC",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center"
+          },
+          "noValue": "karar yok"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Eski plan|Yeni plan"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "fixed": {
+                        "text": "sabit",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      },
+                      "main-long-green": {
+                        "text": "ana aks uzun yeşil",
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "side-priority": {
+                        "text": "yan yol öncelikli",
+                        "color": "purple",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     }
   ]
 }
