@@ -1,5 +1,5 @@
 # Eşik mantığı parametreleri (docs/contracts.md Bölüm 2, 7, 9).
-# TASLAK: değerler ekipçe kararlaştırılıp normal senaryoda kalibre edilecek (Hafta 3).
+# Değerler Hafta 3 kalibrasyonuyla kesinleşti (12 Aralık; ölçümler docs/contracts.md Bölüm 9).
 # Spark yalnızca "level" hesaplar; karar kuralları (N, hysteresis, min. aralık) karar servisinde uygulanır.
 
 window:                          # Spark pencere ayarları
@@ -25,7 +25,7 @@ levels:                          # Düşük / Orta / Yüksek yoğunluk eşikleri
 control:                         # Karar servisi kuralları (controller/logic.py)
   consecutive_high_windows: 3    # N: düzey N ardışık pencere enter_level'da kalırsa yoğun plana geçilir
   hysteresis:                    # iki ayrı düzeyle geçiş: arada kalan düzeyde plan değişmez (titreşim önlenir)
-    enter_level: high            # yoğun plana geçiş düzeyi
+    enter_level: medium          # yoğun plana geçiş düzeyi (kalibrasyon: medium ve üstü)
     exit_level: low              # sabit plana dönüş düzeyi (enter_level'dan düşük olmalı)
     consecutive_exit_windows: 2  # M: düzey M ardışık pencere exit_level'da kalırsa sabit plana dönülür
   min_control_interval_s: 90     # aynı kavşakta iki plan değişikliği arası en az süre (sim s)
