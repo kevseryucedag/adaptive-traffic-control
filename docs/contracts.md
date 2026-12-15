@@ -1,12 +1,13 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.6 — ekip tarafından onaylandı.
+> **Durum:** v1.7 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
 > v1.3 değişikliği: koşunun son pencerelerinin de yazılması için koşu sonu işareti; koşu süresi (Bölüm 6).
 > v1.4 değişikliği: watermark 10 → 2 sn; `SIM_SPEED` = 5 entegrasyon ölçümüyle kesinleşti (Bölüm 2).
 > v1.5 değişikliği: en dolu yaklaşım göstergesi `max_approach_occupancy_pct`, `max_approach`, `max_approach_detector` (Bölüm 7, 8).
 > v1.6 değişikliği: karar kuralları düzeye göre hysteresis ile kesinleşti; karar servisi kontrol türünü `run_id`'den okur; `run_ended` hatası (Bölüm 9, 10, 11).
+> v1.7 değişikliği: SUMO `tripinfo`/`summary` çıktıları koşu başına sim runner tarafından yazılır (Bölüm 13).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -391,7 +392,15 @@ zincirli pencere birleşiminde Spark veri batch'i için `numInputRows = 0` rapor
 | Kuyruk uzunluğu | `metrics.avg_queue_veh` / `max_queue_veh` |
 
 Not: Trafik metrikleri dedektörden değil, SUMO'nun yolculuk sonu çıktılarından hesaplanır.
-Bu nedenle deney koşularında `.sumocfg`'ye `tripinfo-output` ve `summary-output` eklenmelidir (Hafta 3).
+Sim runner her koşuda SUMO'yu şu çıktılarla başlatır (`.sumocfg`'ye sabit ad yazılmaz; her koşu ayrı dosyaya yazılır):
+
+| Dosya | İçerik |
+|---|---|
+| `sim/output/<run_id>_tripinfo.xml` | Araç başına: `duration` (seyahat), `waitingTime`, `waitingCount` (duruş), `timeLoss`, `departDelay`, `routeLength` |
+| `sim/output/<run_id>_summary.xml` | Her saniye: yoldaki / tamamlanan araç sayısı (throughput), ortalama hız |
+
+Koşu bitiminde yolda kalan araçlar da `tripinfo`'ya yazılır (`tripinfo-output.write-unfinished`);
+böylece kuyrukta bekleyen araçlar sonuçlardan düşmez. Klasör `SIM_OUTPUT_DIR` ile değiştirilebilir; git'e eklenmez.
 
 ---
 
@@ -403,7 +412,7 @@ Bu nedenle deney koşularında `.sumocfg`'ye `tripinfo-output` ve `summary-outpu
 | `.env.example` + `kafka-init`: `TOPIC_APPLIED`, `CONTROL_MODE`, `SIM_SPEED` | B | 1–2 |
 | ClickHouse şeması ve Kafka Engine tabloları (Bölüm 12) | B | 1–2 |
 | `tlLogic` programları: `main-long-green`, `side-priority` | A | 2 |
-| `.sumocfg`'ye `tripinfo-output` / `summary-output` | A | 3 |
+| `tripinfo` / `summary` çıktıları (sim runner, koşu başına; v1.7) | A | 3 |
 | Deney koşturucu: koşu izolasyonu ve `runs` tablosu (Bölüm 2, 12) | B | 3 |
 | `spark.progress` topic'i ve `spark_progress` tablosu (v1.1) | B | 2 |
 | Süreklilik görünümleri `raw_continuity`, `window_continuity` (v1.2) | B | 2 |
