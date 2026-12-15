@@ -1,12 +1,13 @@
 # Arayüz Sözleşmesi (contracts.md)
 
-> **Durum:** v1.6 — ekip tarafından onaylandı.
+> **Durum:** v1.7 — ekip tarafından onaylandı.
 > v1.1 değişikliği: işlenen kayıt/saniye ölçümü için `spark.progress` topic'i ve `spark_progress` tablosu (Bölüm 4, 12, 13).
 > v1.2 değişikliği: veri akışının sürekliliği ve Spark gecikmesi için `raw_continuity` ve `window_continuity` görünümleri (Bölüm 12, 13).
 > v1.3 değişikliği: koşunun son pencerelerinin de yazılması için koşu sonu işareti; koşu süresi (Bölüm 6).
 > v1.4 değişikliği: watermark 10 → 2 sn; `SIM_SPEED` = 5 entegrasyon ölçümüyle kesinleşti (Bölüm 2).
 > v1.5 değişikliği: en dolu yaklaşım göstergesi `max_approach_occupancy_pct`, `max_approach`, `max_approach_detector` (Bölüm 7, 8).
 > v1.6 değişikliği: karar kuralları düzeye göre hysteresis ile kesinleşti; karar servisi kontrol türünü `run_id`'den okur; `run_ended` hatası (Bölüm 9, 10, 11).
+> v1.7 değişikliği: kalibrasyon — giriş düzeyi `high` → `medium` (ve üstü); kalibrasyon ölçümleri (Bölüm 9).
 > Bu dosyadaki bir değişiklik yalnızca PR ile ve iki kişinin onayıyla yapılır; değişiklikte sürüm numarası artırılır.
 
 Bu doküman, servislerin Kafka üzerinden birbirine gönderdiği mesajların biçimini sabitler.
@@ -254,15 +255,29 @@ koşunun kontrol türünü `run_id`'deki `<kontrol>` kısmından okur (Bölüm 1
 
 | Kural | Ayar | Değer |
 |---|---|---|
-| Kavşak sabit plandayken düzey N ardışık pencere `enter_level` ise → `enter_high` | `consecutive_high_windows`, `hysteresis.enter_level` | 3, `high` |
+| Kavşak sabit plandayken düzey N ardışık pencere `enter_level` ise → `enter_high` | `consecutive_high_windows`, `hysteresis.enter_level` | 3, `medium` |
 | Kavşak yoğun plandayken düzey M ardışık pencere `exit_level` veya altındaysa → `exit_high` | `hysteresis.consecutive_exit_windows`, `hysteresis.exit_level` | 2, `low` |
 | Aynı kavşakta iki plan değişikliği arası en az süre (sim s, pencere bitişine göre) | `min_control_interval_s` | 90 |
 | Yön → plan eşlemesi | `direction_programs` | `main`: `main-long-green`, `side`: `side-priority` |
 
-Hysteresis düzeyle uygulanır: giriş `high`, çıkış `low` olduğu için arada kalan `medium` düzeyinde plan değişmez (titreşim önlenir).
+Hysteresis düzeyle uygulanır: giriş `medium` ve üstü (3 ardışık pencere), çıkış `low` (2 ardışık pencere); iki karar arasında en az
+90 sn. Düzey `low` ile `medium` arasında tek tük gidip gelirse sayaçlar sıfırlandığı için plan değişmez (titreşim önlenir).
 Doluluk eşiğiyle (ör. %60 / %45) uygulanmaz; koşularda doluluk ortalaması %20'yi geçmediği, `high` düzeyi çoğunlukla kuyruk
 eşiğinden geldiği için tek gösterge yerine üç göstergeyi birleştiren `level` kullanılır.
 Ardışıklık pencerelerin art arda gelmesiyle sayılır; araya eksik pencere girerse sayaçlar sıfırlanır.
+
+**Kalibrasyon (12 Aralık, seed 11, adaptive, 2700 sn):** Giriş düzeyi `high` iken J3'te (main-surge) `high` ile `medium` art arda
+geldiği için karar ancak 1740. sn'de çıktı; J1'de (side-inflow) `high` hep tek tük geldiği için hiç karar çıkmadı.
+Giriş `medium` yapılınca:
+
+| Senaryo | Kararlar (uygulama anı, sim sn) | Ort. bekleme* | Ort. zaman kaybı* |
+|---|---|---|---|
+| normal | yok (titreşim yok) | 33,6 sn | 57,8 sn |
+| main-surge | J3 → main-long-green 1361, J1 → main-long-green 1648; J3 → fixed 2418, J1 → fixed 2598 | 134,2 sn (önce 164,2) | 178,1 sn (önce 212,1) |
+| side-inflow | J1 → side-priority 1404, → fixed 1750, → side-priority 1934, → fixed 2280 | 36,2 sn (önce 59,7) | 58,9 sn (önce 87,3) |
+
+\* SUMO özet istatistiği (koşu içinde yolculuğunu bitiren araçlar); "önce" = giriş `high` ile aynı koşu. Nihai sonuçlar tripinfo ile
+3 seed üzerinden hesaplanır.
 
 **Plan seçim kuralı:**
 
