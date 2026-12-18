@@ -186,6 +186,8 @@ ortalama bekleme 58,61 sn).
 | Ortalama hız | Toplam kat edilen yol / toplam seyahat süresi | tripinfo (`routeLength`, `duration`) |
 | Ortalama duruş sayısı | Aracın durma sayısı | tripinfo (`waitingCount`) |
 | Ortalama zaman kaybı | Serbest akışa göre kayıp süre | tripinfo (`timeLoss`) |
+| Ağa giriş gecikmesi | Kuyruk nedeniyle aracın ağa girmeden beklediği süre | tripinfo (`departDelay`) |
+| Toplam gecikme | Zaman kaybı + ağa giriş gecikmesi | tripinfo (`timeLoss` + `departDelay`) |
 | Uçtan uca gecikme | t3 − t0, ortalama ve p95 | ClickHouse `latency` |
 | Analiz katmanı gecikmesi | t1 − t0, ortalama ve p95 | ClickHouse `window_continuity` |
 | İşlenen kayıt/saniye | Spark mikro-batch başına | ClickHouse `spark_progress` |
@@ -215,7 +217,7 @@ yükseldiği görülmüştür. Bu nedenle tüm deney koşuları bilgisayar prizd
 
 ## 7. Sonuçlar
 
-**Tablo 1 — Trafik metrikleri** (her senaryo için; seed ortalaması ± std)
+**Tablo 7.1.** Trafik metrikleri (her senaryo için; seed ortalaması ± std)
 
 | Metrik | Sabit | Adaptif | % değişim |
 |---|---|---|---|
@@ -226,7 +228,7 @@ yükseldiği görülmüştür. Bu nedenle tüm deney koşuları bilgisayar prizd
 | Ortalama hız (m/s) | | | |
 | Ortalama duruş sayısı | | | |
 
-**Tablo 2 — Sistem metrikleri**
+**Tablo 7.2.** Sistem metrikleri
 
 | Metrik | Değer |
 |---|---|
@@ -235,12 +237,12 @@ yükseldiği görülmüştür. Bu nedenle tüm deney koşuları bilgisayar prizd
 | İşlenen kayıt/sn | |
 | Kayıp mesaj / eksik pencere oranı | |
 
-**Tablo 3 — Kontrol kararları:** senaryo başına plan değişikliği sayısı ve ilk karar anı.
+**Tablo 7.3.** Kontrol kararları: senaryo başına plan değişikliği sayısı ve ilk karar anı.
 
-- **Şekil 2:** senaryo bazında çubuk grafikler (sabit / adaptif, hata çubukları = std).
-- **Şekil 3:** kuyruk – zaman grafiği, plan değişim anları işaretli (ör. main-surge J3, side-inflow J1).
-- **Şekil 4:** uçtan uca gecikme dağılımı.
-- **Şekil 5:** Grafana canlı izleme ekranı (destekleyici; sonuçların yerine geçmez).
+- **Şekil 7.1:** senaryo bazında çubuk grafikler (sabit / adaptif, hata çubukları = std).
+- **Şekil 7.2:** kuyruk – zaman grafiği, plan değişim anları işaretli (ör. main-surge J3, side-inflow J1).
+- **Şekil 7.3:** uçtan uca gecikme dağılımı.
+- **Şekil 7.4:** Grafana canlı izleme ekranı (destekleyici; sonuçların yerine geçmez).
 
 ## 8. Tartışma
 
@@ -267,7 +269,7 @@ depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik t
 | Apache Spark Structured Streaming (PySpark) | 3.5.5 | Pencere tabanlı akış analizi |
 | ClickHouse | 25.8 | Zaman serisi depolama, Kafka Engine ile veri alımı |
 | Grafana + grafana-clickhouse-datasource | 12.2.0 | Gerçek zamanlı izleme paneli |
-| Python | 3.11 (servisler), 3.12 (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
+| Python | 3.11 (servisler), 3.10+ (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
 | confluent-kafka | — | Sim runner ve karar servisi Kafka istemcisi |
 | kafka-python | 2.0.2 | Spark ilerleme bilgisinin (`spark.progress`) Kafka'ya yazılması |
 | PyYAML | 6.0.2 | Yapılandırma dosyalarının okunması |
