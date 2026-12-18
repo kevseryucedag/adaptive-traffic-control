@@ -8,6 +8,8 @@ Her koşu için (docs/contracts.md Bölüm 2, koşu izolasyonu):
   4. Son pencereler ClickHouse'a gelene kadar beklenir.
   5. Süreklilik özeti alınır (raw_continuity, window_continuity), runs satırı 'finished'/'failed' olur,
      özet experiments/results/runs.csv dosyasına eklenir.
+  6. SUMO'nun yolculuk çıktısından (sim/output/<run_id>_tripinfo.xml) trafik metrikleri hesaplanıp
+     aynı satıra eklenir (experiments/tripinfo.py).
 
 Senaryolar ve seed'ler sim/scenarios/<senaryo>/<senaryo>_seed<N>.sumocfg dosyalarından bulunur.
 Yalnızca Python standart kütüphanesi kullanır; Docker ve ClickHouse'a (HTTP) bilgisayardan erişir.
@@ -29,11 +31,14 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+from tripinfo import FIELDS as TRIP_FIELDS, summarize
+
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "experiments" / "results" / "runs.csv"
 CSV_FIELDS = ["run_id", "scenario", "seed", "control_mode", "sim_speed", "end_s", "status", "records",
               "missing_seq", "duplicate_seq", "windows", "incomplete_windows", "spark_p95_ms",
-              "started_utc", "ended_utc"]
+              "started_utc", "ended_utc"] + TRIP_FIELDS
+SIM_OUTPUT = ROOT / "sim" / "output"
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -157,17 +162,39 @@ def run_one(ch, scenario, seed, mode, a, sim_speed):
               "end_s": a.end if a.end is not None else "", "status": status, **raw, **win,
               "started_utc": started.strftime("%Y-%m-%d %H:%M:%S"),
               "ended_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
+    # 6. Trafik metrikleri (SUMO tripinfo)
+    tripinfo = SIM_OUTPUT / f"{run_id}_tripinfo.xml"
+    if tripinfo.exists():
+        result.update(summarize(tripinfo, a.end))
+    else:
+        print(f"  ! tripinfo dosyası yok: {tripinfo.relative_to(ROOT)}", flush=True)
+    write_result(result)
+    print(f"  -> {status}: kayıt={raw.get('records')} kayıp={raw.get('missing_seq')} "
+          f"pencere={win.get('windows')} eksik={win.get('incomplete_windows')} "
+          f"spark_p95={win.get('spark_p95_ms')} ms  bekleme={result.get('avg_waiting_s')} sn "
+          f"toplam_gecikme={result.get('avg_total_delay_s')} sn", flush=True)
+    return result
+
+
+def write_result(result):
+    """runs.csv'ye satır ekler. Dosya eski sütunlarla yazılmışsa önce yeni başlıkla yeniden yazılır
+    (eski satırlar korunur, yeni sütunları boş kalır); böylece sütunlar kaymaz."""
     RESULTS.parent.mkdir(parents=True, exist_ok=True)
+    if RESULTS.exists():
+        with RESULTS.open(newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            header, old = reader.fieldnames, list(reader)
+        if header != CSV_FIELDS:
+            with RESULTS.open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
+                w.writeheader()
+                w.writerows(old)
     new_file = not RESULTS.exists()
     with RESULTS.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
         if new_file:
             w.writeheader()
         w.writerow(result)
-    print(f"  -> {status}: kayıt={raw.get('records')} kayıp={raw.get('missing_seq')} "
-          f"pencere={win.get('windows')} eksik={win.get('incomplete_windows')} "
-          f"spark_p95={win.get('spark_p95_ms')} ms", flush=True)
-    return result
 
 
 # ---------------------------------------------------------------- ana akış
