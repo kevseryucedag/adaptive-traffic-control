@@ -252,16 +252,30 @@ yükseldiği görülmüştür. Bu nedenle tüm deney koşuları bilgisayar prizd
 
 ## 9. Kullanılan harita, veri kaynağı ve üçüncü taraf kütüphaneler
 
+Yol ağı OpenStreetMap'ten alınmıştır (© OpenStreetMap katkıda bulunanlar, ODbL lisansı). Veri 29.11.2026 tarihinde
+OpenStreetMap API'sinden (bbox 29.5073, 40.0776, 29.5197, 40.0823) indirilmiş ve `sim/network/inegol.osm` olarak
+depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik talebi sentetik ve tekrarlanabilir biçimde
+üretilmiştir (Bölüm 3).
+
+**Tablo 9.1.** Kullanılan yazılım ve kütüphaneler
+
 | Kaynak / kütüphane | Sürüm | Kullanım |
 |---|---|---|
-| OpenStreetMap | (indirme tarihi) | Yol ağı |
-| SUMO / TraCI | 1.28.0 | Trafik simülasyonu |
-| Apache Kafka | 3.9.1 | Mesajlaşma |
-| Apache Spark (Structured Streaming) | 3.5.5 | Pencere analizi |
-| ClickHouse | 25.8 | Zaman serisi depolama |
-| Grafana (+ ClickHouse eklentisi) | 12.2.0 | Görselleştirme |
-| confluent-kafka, kafka-python, PyYAML, matplotlib | | Python istemcileri, analiz |
-| Docker / Docker Compose | | Çalıştırma ortamı |
+| OpenStreetMap | 29.11.2026 indirmesi | Yol ağı |
+| SUMO (netconvert, TraCI, sumolib) | 1.28.0 | Ağ üretimi, trafik simülasyonu, sinyal kontrolü |
+| Apache Kafka (KRaft) | 3.9.1 | Servisler arası mesajlaşma |
+| Apache Spark Structured Streaming (PySpark) | 3.5.5 | Pencere tabanlı akış analizi |
+| ClickHouse | 25.8 | Zaman serisi depolama, Kafka Engine ile veri alımı |
+| Grafana + grafana-clickhouse-datasource | 12.2.0 | Gerçek zamanlı izleme paneli |
+| Python | 3.11 (servisler), 3.12 (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
+| confluent-kafka | — | Sim runner ve karar servisi Kafka istemcisi |
+| kafka-python | 2.0.2 | Spark ilerleme bilgisinin (`spark.progress`) Kafka'ya yazılması |
+| PyYAML | 6.0.2 | Yapılandırma dosyalarının okunması |
+| matplotlib | 3.11 | Sonuç grafikleri (`experiments/analyze.py`) |
+| Docker Desktop / Docker Compose | — | Tüm servislerin tek komutla çalıştırılması |
+
+Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
+`GRAFANA_IMAGE`).
 
 ## Ek A. MARL karşılaştırması (ek puan)
 
