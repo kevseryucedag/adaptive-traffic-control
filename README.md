@@ -6,6 +6,14 @@ Sabit zamanlı kontrol ile eşik tabanlı adaptif kontrol aynı ağ, rota dosyal
 
 ## Mimari
 
+```
+SUMO (sim/) ──TraCI──▶ Sim runner / producer (producer/) ──▶ Kafka: traffic.raw
+Kafka: traffic.raw ──▶ Spark Structured Streaming (spark/) ──▶ Kafka: traffic.metrics
+Kafka: traffic.metrics ──▶ Karar servisi (controller/) ──▶ Kafka: signal.commands
+Kafka: signal.commands ──▶ Sim runner ── TraCI setProgram() ──▶ SUMO ──▶ Kafka: signal.applied
+Kafka (5 topic) ──Kafka Engine──▶ ClickHouse (clickhouse/) ──▶ Grafana (grafana/)
+```
+
 - Analiz (Spark) ve kontrol (karar servisi) katmanları ayrıdır; kontrol kararları Spark içinde uygulanmaz.
 - Servisler yalnızca Kafka'ya yazar; ClickHouse topic'leri Kafka Engine ile kendisi okur.
 - Her mesaj zaman damgası taşır: t0 üretim, t1 Spark penceresi, t2 karar, t3 SUMO'da uygulama → uçtan uca gecikme = t3 − t0.
@@ -176,6 +184,18 @@ docker compose exec clickhouse clickhouse-client --user traffic --password traff
 > Varsayılan kullanıcı adı/şifreler (`.env.example`) yalnızca yerel geliştirme içindir.
 
 ## Klasör yapısı
+
+```
+sim/            OSM ağı, senaryolar, rota dosyaları, sinyal planları (output/: koşu çıktıları, git'e girmez)
+producer/       TraCI → Kafka sim runner (komut uygulama dahil)
+spark/          Spark Structured Streaming işi
+controller/     Eşik tabanlı karar servisi ve birim testleri
+clickhouse/     Tablo şemaları, Kafka Engine ve görünümler (sql/), kurulum betiği (init.sh)
+grafana/        Datasource ve dashboard provisioning (make_dashboard.py)
+config/         topics.yaml, network.yaml, scenarios.yaml, thresholds.yaml
+experiments/    Deney koşturucu, tripinfo ayrıştırıcı, analiz (results/: çıktılar, git'e girmez)
+docs/           Rapor, mimari çizimi, arayüz sözleşmesi, konum
+```
 
 ## Sorun giderme
 
