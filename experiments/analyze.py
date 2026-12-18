@@ -46,6 +46,8 @@ TRAFFIC = [
     ("avg_speed_mps", "Ortalama hız", "m/s", True),
     ("avg_stops", "Ortalama duruş sayısı", "", False),
     ("avg_time_loss_s", "Ortalama zaman kaybı", "sn", False),
+    ("avg_depart_delay_s", "Ortalama ağa giriş gecikmesi", "sn", False),
+    ("avg_total_delay_s", "Ortalama toplam gecikme (zaman kaybı + giriş gecikmesi)", "sn", False),
 ]
 SYSTEM = [
     ("e2e_avg_ms", "Uçtan uca gecikme t3 − t0, ortalama", "ms"),
@@ -198,7 +200,7 @@ def figures(ch, metrics, table):
     colors = {"fixed": "#8c8c8c", "adaptive": "#2f6fb0"}
 
     # Şekil 2: senaryo bazında çubuk grafikler
-    keys = [k for k in TRAFFIC if k[0] != "avg_time_loss_s"]
+    keys = TRAFFIC[:6]  # 2×3 çubuk grafik; zaman kaybı ve gecikme metrikleri yalnızca tabloda
     fig, axes = plt.subplots(2, 3, figsize=(13, 7))
     for ax, (key, label, unit, _) in zip(axes.flat, keys):
         for i, mode in enumerate(MODES):
