@@ -25,6 +25,8 @@ Ayarlar (öncelik sırası: komut satırı > ortam değişkeni > repo kökündek
   TOPIC_APPLIED   signal.applied topic adı (adaptive)
   KAFKA_BOOTSTRAP Kafka adresi. Container içinde kafka:9092; bilgisayardan localhost:<KAFKA_HOST_PORT>
   RUN_ID          verilirse aynen kullanılır (deney koşturucu verir); yoksa üretilir
+  SIM_OUTPUT_DIR  SUMO trafik çıktılarının klasörü (varsayılan: sim/output). Her koşu için
+                  <run_id>_tripinfo.xml ve <run_id>_summary.xml yazılır (contracts.md Bölüm 13).
 
 Kullanım (repo kökünden):
   python producer/sim_runner.py                              # .env ayarlarıyla, Kafka'ya yazar
@@ -72,6 +74,7 @@ def parse_args():
     p.add_argument("--commands-topic", default=os.environ.get("TOPIC_COMMANDS", "signal.commands"))
     p.add_argument("--applied-topic", default=os.environ.get("TOPIC_APPLIED", "signal.applied"))
     p.add_argument("--run-id", default=os.environ.get("RUN_ID"))
+    p.add_argument("--output-dir", default=os.environ.get("SIM_OUTPUT_DIR", "sim/output"))
     p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
     p.add_argument("--end", type=float,
                    help="bu simülasyon saniyesine gelince dur, o saniye gönderilmez "
@@ -222,7 +225,16 @@ def main():
     print(f"run_id={run_id}  cfg={a.cfg}  speed={str(a.speed) + 'x' if a.speed else 'beklemesiz'}  mode={a.mode}  "
           f"dedektör={n_det}  hedef={'ekran' if a.dry_run else a.bootstrap + '/' + a.topic}", file=sys.stderr)
 
-    traci.start(["sumo-gui" if a.gui else "sumo", "-c", a.cfg, "--no-step-log", "true"])
+    # Trafik metrikleri (bekleme, seyahat süresi, duruş, hız, throughput) için yolculuk sonu çıktıları.
+    # Koşu bitiminde yolda kalan (write-unfinished) ve kuyruk yüzünden hâlâ ağa giremeyen (write-undeparted) araçlar da
+    # yazılır; yoksa en çok bekleyenler sonuçtan düşer.
+    out_dir = Path(a.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    traci.start(["sumo-gui" if a.gui else "sumo", "-c", a.cfg, "--no-step-log", "true",
+                 "--tripinfo-output", str(out_dir / f"{run_id}_tripinfo.xml"),
+                 "--tripinfo-output.write-unfinished", "true",
+                 "--tripinfo-output.write-undeparted", "true",
+                 "--summary-output", str(out_dir / f"{run_id}_summary.xml")])
     seq = 0
     sim_time = 0.0
     try:
