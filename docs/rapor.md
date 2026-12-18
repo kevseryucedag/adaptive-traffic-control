@@ -142,14 +142,76 @@ kötü Spark gecikmesi 2,70 sn (13,5 simülasyon saniyesi) ölçülmüştür.
 
 ## 6. Deneysel tasarım
 
-- Matris: 3 senaryo × 2 kontrol (fixed / adaptive) × 3 seed = 18 koşu; her koşu 3600 sim sn, `SIM_SPEED` = 5.
-- Adil karşılaştırma: aynı ağ, rota dosyası, süre ve başlangıç koşulu; her koşuda Spark yeniden başlatılır (koşu izolasyonu).
-- Trafik metrikleri SUMO tripinfo'dan (`--tripinfo-output.write-unfinished true`, `experiments/tripinfo.py`);
-  sistem metrikleri ClickHouse'tan (`latency`, `window_continuity`, `raw_continuity`, `spark_progress`).
-- Metrikler (Bölüm 8): bekleme, kuyruk, seyahat süresi, throughput, ortalama hız, duruş sayısı; uçtan uca gecikme (ortalama, p95),
-  işlenen kayıt/sn, süreklilik.
-- Karşılaştırma: seed ortalaması ± std; % değişim = (sabit − adaptif) / sabit × 100 (yüksek-iyi metriklerde işaret ters).
-- Deney ortamı: donanım, Docker kaynakları; koşular prizde ve en yüksek güç modunda (pille Spark gecikmesi ~2 kat artar).
+### 6.1 Deney matrisi
+
+Sabit zamanlı ve eşik tabanlı adaptif kontrol, üç senaryoda ve her senaryo için üç farklı seed (11, 22, 33) ile
+çalıştırılmıştır: 3 senaryo × 2 kontrol türü × 3 seed = 18 koşu (Tablo 6.1). Tüm koşular deney koşturucu
+(`experiments/run_matrix.py`) ile tek komutla ve aynı sırayla yürütülmüştür.
+
+**Tablo 6.1.** Senaryolar
+
+| Senaryo | Açıklama | Talep |
+|---|---|---|
+| normal (S1) | Ağ genelinde dengeli, sentetik talep | ~300 araç/saat (ortalama 12 sn'de bir araç) |
+| main-surge (S2) | Belirli yönde ani talep artışı: Ankara Cd.'den batıya, üç kavşağın ana aksından geçen akış | Normal talep + 1200–2100. sn arası 600 araç/saat |
+| side-inflow (S3) | Yan yoldan yüksek katılım: İstiklal Cd.'den J1'e | Normal talep + 1200–2100. sn arası 450 araç/saat |
+
+Yoğun senaryoların temel trafiği, aynı seed'le üretilen normal senaryoyla araç araç aynıdır; senaryolar arasındaki
+tek fark ek akıştır.
+
+### 6.2 Sabit tutulan koşullar
+
+Adil karşılaştırma için iki kontrol türünde şunlar aynıdır:
+- **Ağ ve sinyal planları:** aynı SUMO ağı; sabit zamanlı plan (Webster yöntemi) iki türde de başlangıç planıdır.
+- **Talep:** aynı seed'in rota dosyası; aynı seed her iki türde araç araç aynı talebi üretir.
+- **Süre ve başlangıç:** her koşu boş ağla başlar ve 3600 simülasyon saniyesi sürer. Ayrı bir ısınma süresi
+  uygulanmamıştır; yoğun senaryolarda ek akıştan önceki 1200 sn iki türde de aynı normal trafikle geçer.
+- **Sistem ayarları:** `SIM_SPEED` = 5, watermark 2 sn, 30 sn'lik pencereler (Bölüm 4.5); her koşuda Spark yeniden
+  başlatılır (koşu izolasyonu, Bölüm 4.4).
+
+Tekrarlanabilirlik doğrulanmıştır: aynı senaryo ve seed, SUMO'nun doğrudan çalıştırılmasıyla ve tüm sistemin Docker
+içinde TraCI ile çalıştırılmasıyla birebir aynı sonucu vermiştir (side-inflow, seed 11, sabit plan: 338 araç,
+ortalama bekleme 58,61 sn).
+
+### 6.3 Metrikler
+
+**Tablo 6.2.** Değerlendirme metrikleri
+
+| Metrik | Tanım | Kaynak |
+|---|---|---|
+| Ortalama bekleme | Aracın hızının 0,1 m/s'nin altında geçirdiği toplam süre, araç başına | SUMO tripinfo (`waitingTime`) |
+| Ortalama kuyruk | Kavşakta duran araç sayısı, 30 sn'lik pencerelerin ortalaması | ClickHouse `metrics` |
+| Ortalama seyahat süresi | Ağa girişten çıkışa geçen süre | tripinfo (`duration`) |
+| Throughput | Saatte yolculuğunu tamamlayan araç sayısı | tripinfo (varış sayısı / süre) |
+| Ortalama hız | Toplam kat edilen yol / toplam seyahat süresi | tripinfo (`routeLength`, `duration`) |
+| Ortalama duruş sayısı | Aracın durma sayısı | tripinfo (`waitingCount`) |
+| Ortalama zaman kaybı | Serbest akışa göre kayıp süre | tripinfo (`timeLoss`) |
+| Uçtan uca gecikme | t3 − t0, ortalama ve p95 | ClickHouse `latency` |
+| Analiz katmanı gecikmesi | t1 − t0, ortalama ve p95 | ClickHouse `window_continuity` |
+| İşlenen kayıt/saniye | Spark mikro-batch başına | ClickHouse `spark_progress` |
+| Veri akışının sürekliliği | Kayıp mesaj oranı (`seq` boşlukları), eksik pencere oranı | `raw_continuity`, `window_continuity` |
+
+Trafik metrikleri SUMO'nun yolculuk sonu çıktısından (`tripinfo`) hesaplanır (`experiments/tripinfo.py`). Koşu
+bitiminde ağda kalan araçlar da hesaba katılır (`--tripinfo-output.write-unfinished`); aksi halde en uzun bekleyen
+araçlar sonuçlardan düşer ve sıkışık koşular olduğundan iyi görünürdü.
+
+### 6.4 Karşılaştırma yöntemi
+
+Her senaryo ve kontrol türü için metrikler üç seed üzerinden ortalama ± standart sapma olarak verilir. Adaptif
+kontrolün sabit zamanlıya göre iyileşmesi:
+
+iyileşme (%) = (sabit − adaptif) / sabit × 100
+
+olarak hesaplanır; yüksek değerin iyi olduğu metriklerde (throughput, ortalama hız) işaret terstir:
+(adaptif − sabit) / sabit × 100. Pozitif değer adaptif kontrolün daha iyi olduğunu gösterir. Hesaplamalar ve
+grafikler `experiments/analyze.py` ile üretilir.
+
+### 6.5 Deney ortamı
+
+Tüm koşular tek bir dizüstü bilgisayarda yapılmıştır: Intel Core Ultra 5 225U işlemci, 24 GB RAM, Windows 11, WSL 2
+üzerinde Docker Desktop; ekran kartı kullanılmamıştır. Ön denemelerde bilgisayar pille çalışırken Spark mikro-batch
+süresinin yaklaşık iki katına çıktığı (754 ms → 1566 ms) ve analiz gecikmesinin p95 değerinin 3,2 sn'den 5,3 sn'ye
+yükseldiği görülmüştür. Bu nedenle tüm deney koşuları bilgisayar prizdeyken ve en yüksek güç modunda yapılmıştır.
 
 ## 7. Sonuçlar
 
