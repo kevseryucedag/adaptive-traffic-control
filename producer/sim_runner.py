@@ -226,12 +226,14 @@ def main():
           f"dedektör={n_det}  hedef={'ekran' if a.dry_run else a.bootstrap + '/' + a.topic}", file=sys.stderr)
 
     # Trafik metrikleri (bekleme, seyahat süresi, duruş, hız, throughput) için yolculuk sonu çıktıları.
-    # Koşu bitiminde yolda kalan araçlar da yazılır (write-unfinished), yoksa en çok bekleyenler sonuçtan düşer.
+    # Koşu bitiminde yolda kalan (write-unfinished) ve kuyruk yüzünden hâlâ ağa giremeyen (write-undeparted) araçlar da
+    # yazılır; yoksa en çok bekleyenler sonuçtan düşer.
     out_dir = Path(a.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     traci.start(["sumo-gui" if a.gui else "sumo", "-c", a.cfg, "--no-step-log", "true",
                  "--tripinfo-output", str(out_dir / f"{run_id}_tripinfo.xml"),
                  "--tripinfo-output.write-unfinished", "true",
+                 "--tripinfo-output.write-undeparted", "true",
                  "--summary-output", str(out_dir / f"{run_id}_summary.xml")])
     seq = 0
     sim_time = 0.0
