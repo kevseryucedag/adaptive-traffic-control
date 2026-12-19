@@ -9,6 +9,7 @@ additional_files:                  # sıra önemli: SUMO aynı ışık için en 
   - sim/network/inegol.alt.add.xml   # alternatif planlar (main-long-green, side-priority)
   - sim/network/inegol.tls.add.xml   # sabit zamanlı plan (fixed) - alternatiflerden SONRA yüklenir, varsayılan olur
   - sim/network/inegol.det.add.xml   # E2 dedektörleri
+scenarios_dir: sim/scenarios       # bu ağın senaryo dosyaları (generate_routes.py çıktısı)
 
 # Üretim betiklerinin ayarları (ağ değişince bu dosyalar yeniden üretilir):
 #   python sim/network/make_detectors.py   -> dedektörler

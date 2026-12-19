@@ -2,9 +2,10 @@
 config/scenarios.yaml'daki ayarlara göre her senaryo ve her seed için
 SUMO rota dosyası (.rou.xml) ve çalıştırma dosyası (.sumocfg) üretir.
 
-Çıktılar: sim/scenarios/<senaryo>/<senaryo>_seed<N>.rou.xml    (randomTrips ile temel talep)
-          sim/scenarios/<senaryo>/<senaryo>_seed<N>.flows.xml  (varsa ek akışlar: yoğunluk senaryoları)
-          sim/scenarios/<senaryo>/<senaryo>_seed<N>.sumocfg
+Çıktılar (<dizin> = network.yaml → scenarios_dir, varsayılan sim/scenarios):
+          <dizin>/<senaryo>/<senaryo>_seed<N>.rou.xml    (randomTrips ile temel talep)
+          <dizin>/<senaryo>/<senaryo>_seed<N>.flows.xml  (varsa ek akışlar: yoğunluk senaryoları)
+          <dizin>/<senaryo>/<senaryo>_seed<N>.sumocfg
 
 Bir senaryo "base: normal" derse temel talebi normal senaryonun ayarlarıyla ve aynı seed'le üretilir;
 böylece yoğunluk senaryolarının temel trafiği normal senaryoyla birebir aynıdır, fark yalnızca ek akışlardır.
@@ -12,6 +13,7 @@ böylece yoğunluk senaryolarının temel trafiği normal senaryoyla birebir ayn
 Kullanım (repo kökünden):
   python sim/scenarios/generate_routes.py                 # tüm senaryolar
   python sim/scenarios/generate_routes.py --scenario normal
+  python sim/scenarios/generate_routes.py --network-yaml config/grid/network.yaml --scenarios-yaml config/grid/scenarios.yaml
 
 Gereksinim: SUMO kurulu ve SUMO_HOME tanımlı, PyYAML (pip install pyyaml).
 """
@@ -116,7 +118,7 @@ def main():
         s = dict(sc["scenarios"][name])
         if "base" in s:  # temel talep başka senaryonun ayarlarıyla (ör. normal)
             s = {**sc["scenarios"][s["base"]], **s}
-        out_dir = ROOT / "sim" / "scenarios" / name
+        out_dir = ROOT / nw.get("scenarios_dir", "sim/scenarios") / name
         out_dir.mkdir(parents=True, exist_ok=True)
         for seed in sc["seeds"]:
             base = out_dir / f"{name}_seed{seed}"
