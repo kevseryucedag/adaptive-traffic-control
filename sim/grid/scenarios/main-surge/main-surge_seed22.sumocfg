@@ -1,0 +1,19 @@
+<!-- generate_routes.py ile üretildi; elle düzenlemeyin -->
+<configuration>
+    <input>
+        <net-file value="../../grid.net.xml"/>
+        <route-files value="main-surge_seed22.rou.xml,main-surge_seed22.flows.xml"/>
+        <additional-files value="../../grid.alt.add.xml,../../grid.tls.add.xml,../../grid.det.add.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+    <random_number>
+        <seed value="22"/>
+    </random_number>
+    <report>
+        <no-step-log value="true"/>
+        <duration-log.statistics value="true"/>
+    </report>
+</configuration>

@@ -1,0 +1,63 @@
+# İkinci yol ağı: modülerlik testi (proje dokümanı Bölüm 4).
+# Sistem kodu değişmeden yalnızca bu dosya ve config/grid/scenarios.yaml ile çalışır;
+# seçim .env'deki NETWORK_CONFIG / SCENARIOS_CONFIG / SIM_CONFIG satırlarıyla yapılır.
+
+name: grid-3x1
+source: netgenerate (sentetik ızgara)
+net_file: sim/grid/grid.net.xml
+additional_files:                  # sıra önemli: sabit plan alternatiflerden sonra yüklenir
+  - sim/grid/grid.alt.add.xml
+  - sim/grid/grid.tls.add.xml
+  - sim/grid/grid.det.add.xml
+scenarios_dir: sim/grid/scenarios
+
+# Üretim (repo kökünden):
+#   netgenerate -c sim/grid/grid.netgcfg
+#   python sim/network/make_detectors.py   --network-yaml config/grid/network.yaml
+#   python sim/scenarios/generate_routes.py --network-yaml config/grid/network.yaml --scenarios-yaml config/grid/scenarios.yaml
+#   python sim/network/make_fixed_plan.py  --network-yaml config/grid/network.yaml
+#   python sim/network/make_alt_plans.py   --network-yaml config/grid/network.yaml
+#   (planlar .sumocfg'ye girsin diye generate_routes.py bir kez daha)
+generation:
+  detectors:
+    length_m: 100
+    freq_s: 30
+    results_file: e2_output.xml
+  fixed_plan:
+    method: webster
+    program_id: fixed
+    demand_scenario: normal
+    demand_seed: 11
+    min_green_s: 10
+    min_cycle_s: 60
+    max_cycle_s: 120
+  alt_plans:
+    main-long-green: { main: 1.5, side: 1.0 }
+    side-priority:   { main: 1.0, side: 1.5 }
+    max_cycle_s: 120
+
+junctions:                       # batıdan doğuya; approach: main = batı-doğu aks, side = kuzey-güney kollar
+  - id: J1
+    tls_id: A0
+    programs: { fixed: "fixed", alternatives: [main-long-green, side-priority] }
+    detectors:
+      - { id: e2_J1_1, approach: main }   # B0 yönünden (batıya)
+      - { id: e2_J1_2, approach: side }   # güneyden
+      - { id: e2_J1_3, approach: main }   # batı girişinden (doğuya)
+      - { id: e2_J1_4, approach: side }   # kuzeyden
+  - id: J2
+    tls_id: B0
+    programs: { fixed: "fixed", alternatives: [main-long-green, side-priority] }
+    detectors:
+      - { id: e2_J2_1, approach: main }   # A0 yönünden (doğuya)
+      - { id: e2_J2_2, approach: main }   # C0 yönünden (batıya)
+      - { id: e2_J2_3, approach: side }   # güneyden
+      - { id: e2_J2_4, approach: side }   # kuzeyden
+  - id: J3
+    tls_id: C0
+    programs: { fixed: "fixed", alternatives: [main-long-green, side-priority] }
+    detectors:
+      - { id: e2_J3_1, approach: main }   # B0 yönünden (doğuya)
+      - { id: e2_J3_2, approach: side }   # güneyden
+      - { id: e2_J3_3, approach: main }   # doğu girişinden (batıya)
+      - { id: e2_J3_4, approach: side }   # kuzeyden
