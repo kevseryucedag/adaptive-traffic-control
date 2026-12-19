@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- generate_routes.py ile üretildi; elle düzenlemeyin -->
 <routes>
-    <flow id="surge" from="left0A0" to="C0right0" begin="1200" end="2100" probability="0.1667" departLane="best" departSpeed="max"/>  <!-- 600 araç/sa -->
+    <flow id="surge" from="left0A0" to="C0right0" begin="1200" end="2100" probability="0.3611" departLane="best" departSpeed="max"/>  <!-- 1300 araç/sa -->
 </routes>

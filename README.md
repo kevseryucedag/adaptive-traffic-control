@@ -131,6 +131,42 @@ python sim/network/make_alt_plans.py              # alternatif planlar (--check 
 
 Aynı girdilerle her bilgisayarda birebir aynı dosyalar üretilir. Ayrıntılar: [`docs/contributing.md`](docs/contributing.md)
 
+### İkinci ağla çalıştırma (modülerlik)
+
+Sistem kod değişmeden başka bir ağda çalışır; ağ yalnızca `.env`'deki üç satırla seçilir. Örnek olarak
+`netgenerate` ile üretilmiş 3 kavşaklı bir ızgara ağı (3×1, `sim/grid/`, `config/grid/`) repoda hazırdır.
+Batı–doğu aks ana aks, kuzey–güney kollar yan yoldur; kavşak adları yine J1–J3 olduğu için Grafana paneli aynen çalışır.
+
+1. `.env`'ye ekleyin:
+   ```
+   NETWORK_CONFIG=./config/grid/network.yaml
+   SCENARIOS_CONFIG=./config/grid/scenarios.yaml
+   SIM_CONFIG=sim/grid/scenarios/main-surge/main-surge_seed11.sumocfg
+   ```
+2. Servisleri yeni ayarlarla başlatın ve bir koşu çalıştırın:
+   ```bash
+   docker compose --profile sim build sumo-producer
+   docker compose up -d
+   docker compose restart spark-streaming controller      # 60 sn bekleyin
+   docker compose run --rm -e CONTROL_MODE=adaptive sumo-producer python producer/sim_runner.py --end 2400
+   ```
+   Beklenen: J1'de yoğunlukta `fixed -> main-long-green`, yoğunluk bitince `main-long-green -> fixed`.
+3. İnegöl ağına dönmek için üç satırı silin (ya da varsayılan değerlere çevirin) ve 2. adımdaki `up` ve `restart` komutlarını tekrarlayın.
+
+Izgara dosyalarını yeniden üretmek için (`sim/grid/grid.netgcfg` ağın tarifidir):
+
+```bash
+G="--network-yaml config/grid/network.yaml"
+netgenerate -c sim/grid/grid.netgcfg
+python sim/network/make_detectors.py $G
+python sim/scenarios/generate_routes.py $G --scenarios-yaml config/grid/scenarios.yaml
+python sim/network/make_fixed_plan.py $G
+python sim/network/make_alt_plans.py $G
+python sim/scenarios/generate_routes.py $G --scenarios-yaml config/grid/scenarios.yaml   # planlar .sumocfg'ye girsin
+```
+
+`experiments/run_matrix.py` yalnızca `sim/scenarios/` altındaki (İnegöl) senaryoları koşturur; ikinci ağ tek koşularla denenir.
+
 ## Deneylerin çalıştırılması
 
 **1. Deney matrisi** (senaryo × kontrol türü × seed = 3 × 2 × 3 = 18 koşu, her biri ~12 dk). Her koşuda Spark
@@ -186,13 +222,13 @@ docker compose exec clickhouse clickhouse-client --user traffic --password traff
 ## Klasör yapısı
 
 ```
-sim/            OSM ağı, senaryolar, rota dosyaları, sinyal planları (output/: koşu çıktıları, git'e girmez)
+sim/            OSM ağı, senaryolar, rota dosyaları, sinyal planları (grid/: ikinci ağ; output/: koşu çıktıları, git'e girmez)
 producer/       TraCI → Kafka sim runner (komut uygulama dahil)
 spark/          Spark Structured Streaming işi
 controller/     Eşik tabanlı karar servisi ve birim testleri
 clickhouse/     Tablo şemaları, Kafka Engine ve görünümler (sql/), kurulum betiği (init.sh)
 grafana/        Datasource ve dashboard provisioning (make_dashboard.py)
-config/         topics.yaml, network.yaml, scenarios.yaml, thresholds.yaml
+config/         topics.yaml, network.yaml, scenarios.yaml, thresholds.yaml (grid/: ikinci ağın ayarları)
 experiments/    Deney koşturucu, tripinfo ayrıştırıcı, analiz (results/: çıktılar, git'e girmez)
 docs/           Rapor, mimari çizimi, arayüz sözleşmesi, konum
 ```

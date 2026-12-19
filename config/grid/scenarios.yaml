@@ -12,13 +12,14 @@ scenarios:
     min_distance_m: 300
 
   # S2: ana aks (batı → doğu) boyunca ani talep artışı; üç kavşağın ana aks dedektörlerinden geçer
-  # (e2_J1_3, e2_J2_1, e2_J3_1).
+  # (e2_J1_3, e2_J2_1, e2_J3_1). Izgaranın 60 sn döngüsü 30 sn pencerelerle hizalandığı için 600 ve 900 araç/sa'te
+  # kuyruk her yeşilde boşaldı (düzey medium/low arasında gidip geldi); kapasiteyi aşan 1300 araç/sa kullanılır.
   main-surge:
     description: Ana aks ani talep artışı (batıdan doğuya, 15 dakika)
     base: normal
     extra_flows:
       - { name: surge, from_edge: "left0A0", to_edge: "C0right0",
-          begin_s: 1200, end_s: 2100, veh_per_hour: 600 }
+          begin_s: 1200, end_s: 2100, veh_per_hour: 1300 }
 
   # S3: yan yoldan yüksek katılım; J2'yi kuzeyden güneye geçer (e2_J2_4).
   side-inflow:
