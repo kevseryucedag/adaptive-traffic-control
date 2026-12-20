@@ -13,7 +13,8 @@ digraph G {
     met [label="traffic.metrics", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
     cmd [label="signal.commands", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
     app [label="signal.applied", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
-    raw -> met -> cmd -> app [style=invis];
+    prog [label="spark.progress", shape=cylinder, fillcolor="#fff2cc", color="#d6b656"];
+    raw -> met -> cmd -> app -> prog [style=invis];
   }
 
   spark [label="Spark Structured Streaming\nANALİZ (30 sn pencere)", fillcolor="#dae8fc", color="#6c8ebf"];
@@ -30,12 +31,14 @@ digraph G {
   sim -> raw [label="t0"];
   raw -> spark;
   spark -> met [label="t1"];
+  spark -> prog [label="kayıt/sn", style=dashed];
   met -> ctrl;
   ctrl -> cmd [label="t2"];
   cmd -> sim;
   sim -> app [label="t3"];
   raw -> ch [style=dashed, color="#9673a6"]; met -> ch [style=dashed, color="#9673a6"];
   cmd -> ch [style=dashed, color="#9673a6"]; app -> ch [style=dashed, color="#9673a6"];
+  prog -> ch [style=dashed, color="#9673a6"];
   ch -> graf;
 
   note [shape=note, style=filled, fillcolor="#ffffff", color="#999999", fontsize=9,
