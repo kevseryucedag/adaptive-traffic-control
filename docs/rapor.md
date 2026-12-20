@@ -22,7 +22,17 @@
 
 ## Özet
 
-- 150–200 kelime: problem, yöntem (SUMO → Kafka → Spark → karar servisi → SUMO), ana sonuç (sabit / adaptif % değişim), gecikme.
+Bu çalışmada, sabit zamanlı sinyal planlarının kısa süreli talep değişimlerine uyum sağlayamaması sorununa yönelik,
+makine öğrenmesi kullanmayan eşik tabanlı bir adaptif trafik sinyal kontrol sistemi geliştirilmiştir. İnegöl'de (Bursa)
+ardışık üç sinyalize kavşaktan oluşan bir koridor OpenStreetMap verisinden SUMO ağına dönüştürülmüştür. Sistemde SUMO'dan
+TraCI ile okunan dedektör verisi Kafka'ya aktarılır, Spark Structured Streaming ile 30 sn'lik pencerelerde kuyruk, bekleme,
+hız ve doluluk göstergeleri hesaplanır ve her kavşak için düşük / orta / yüksek yoğunluk düzeyi belirlenir. Ayrı bir karar
+servisi, ardışık pencere, histerezis ve minimum kontrol aralığı kurallarıyla alternatif sinyal planlarından birini seçer;
+komut simülasyonda sinyal döngüsü sonunda uygulanır. Sonuçlar ClickHouse'ta saklanır ve Grafana'da izlenir. Normal trafik,
+ana aks ani talep artışı ve yan yol katılımı senaryoları, sabit ve adaptif kontrolle üçer seed ile toplam 18 koşuda
+karşılaştırılmıştır. Adaptif kontrol yoğun senaryolarda toplam gecikmeyi %18,1 ve %21,6, ortalama beklemeyi %15,5 ve %25,8
+azaltmış; normal trafikte fark %2'nin altında kalmıştır. Analiz katmanı gecikmesi yaklaşık 2,5 sn, ölçümden kararın
+uygulanmasına kadar geçen uçtan uca gecikmenin medyanı 11,5 sn'dir; 712.602 kaydın hiçbiri kaybolmamıştır.
 
 ## 1. Problem tanımı ve amaç
 
