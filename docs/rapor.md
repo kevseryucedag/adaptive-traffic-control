@@ -571,10 +571,10 @@ depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik t
 | ClickHouse | 25.8 | Zaman serisi depolama, Kafka Engine ile veri alımı |
 | Grafana + grafana-clickhouse-datasource | 12.2.0 | Gerçek zamanlı izleme paneli |
 | Python | 3.11 (servisler), 3.10+ (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
-| confluent-kafka | — | Sim runner ve karar servisi Kafka istemcisi |
+| confluent-kafka | 2.16.2 | Sim runner ve karar servisi Kafka istemcisi |
 | kafka-python | 2.0.2 | Spark ilerleme bilgisinin (`spark.progress`) Kafka'ya yazılması |
 | PyYAML | 6.0.2 | Yapılandırma dosyalarının okunması |
-| matplotlib | 3.11 | Sonuç grafikleri (`experiments/analyze.py`) |
+| matplotlib | 3.11.2 | Sonuç grafikleri (`experiments/analyze.py`) |
 | Docker Desktop / Docker Compose | — | Tüm servislerin tek komutla çalıştırılması |
 
 Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
