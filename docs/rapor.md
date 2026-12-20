@@ -557,11 +557,34 @@ kaybolmamış ve hiçbir pencere eksik kalmamıştır.
 
 ## 8. Tartışma
 
-- Sınırlılıklar: J2'de yan yol planı yok; döngü sonunda uygulama gecikmesi (uçtan uca ~9 sn'nin çoğu); yön değişiminde önce
-  sabit plana dönüş (contracts Bölüm 9); side-inflow'da yoğun plana tekrar giriş; ortalama doluluğun boş yaklaşımlarla düşmesi
-  (`max_approach_occupancy_pct`).
-- Gecikmenin etkisi: pencere + watermark + döngü sonu; `SIM_SPEED` ve donanımın gecikmeye etkisi.
-- Gelecek çalışma: yön değişimi kuralı, kavşaklar arası koordinasyon (yeşil dalga), öğrenen kontrol (MARL eki).
+**Bulguların değerlendirmesi.** Eşik tabanlı adaptif kontrol, yalnızca sabit planın gerçekten sıkıştığı durumlarda fayda
+sağlamıştır: kazanç, sabit planda beklemenin yüksek olduğu koşularda %30'u aşmış, ek akışın sabit planı zorlamadığı koşularda
+sıfıra yakın kalmıştır (Tablo 7.2). Normal trafikte kayda değer bir kayıp olmaması, kuralların gereksiz müdahaleyi büyük ölçüde
+önlediğini gösterir. Throughput'un değişmemesi, talebin ağ kapasitesinin altında kalmasının doğal sonucudur; kontrol araçların
+ne kadar sürede geçtiğini değiştirmiştir. Adaptif kontrol kuyruğu ortadan kaldırmamış, yaklaşımlar arasında yeniden dağıtmıştır:
+main-surge'de J1'in yan yolları daha uzun beklerken ana aks boyunca toplam gecikme azalmıştır (Şekil 7.3).
+
+**Tepki süresi.** Yoğunluğun başlamasından planın değişmesine kadar geçen süre 160–450 sn'dir (Bölüm 5.3). Bu sürenin küçük
+bir kısmı sistem gecikmesinden (uçtan uca medyan 11,5 sn), büyük kısmı karar kuralının kendisinden kaynaklanır: 30 sn'lik
+pencereler, art arda 3 pencere şartı ve komutun döngü sonunda uygulanması. Bu tercih bilinçlidir; daha kısa pencere ya da
+daha düşük N tepkiyi hızlandırır, ancak kısa süreli dalgalanmalarda gereksiz plan değişikliğini artırır. Nitekim normal
+senaryoda bile seed'e göre 2–10 komut üretilmiş, main-surge seed 22'de en sık plan değişikliği (14 komut) yapılan koşu
+sabit plandan %7,4 kötü sonuç vermiştir. Sık geçişlerde her değişiklik döngü sonunu beklediği için plan talebin gerisinde
+kalmaktadır. İkinci ağda görülen pencere–döngü hizalanması (Bölüm 3.5) da pencere süresinin sinyal döngüsünden bağımsız
+seçilmesinin bir sınırlılığıdır.
+
+**Sınırlılıklar.**
+- J2'de yan yol fazı olmadığı için tek alternatif ana aks planıdır.
+- Kavşak yoğun plandayken baskın yön değişirse doğrudan diğer alternatife geçilmez, önce sabit plana dönülür.
+- Doluluk ortalaması boş yaklaşımlar nedeniyle düşük kalır; tek bir yaklaşımdaki yoğunluğu gösteren en dolu yaklaşım
+  göstergesi (`max_approach_occupancy_pct`) hesaplanmakta ancak kararlarda henüz kullanılmamaktadır.
+- Kavşaklar birbirinden bağımsız kontrol edilir; ardışık kavşaklar arasında koordinasyon (yeşil dalga) yoktur.
+- Talep sentetiktir ve gerçek sayım verisiyle doğrulanmamıştır; deneyler tek bir bilgisayarda `SIM_SPEED` = 5 ile
+  yapılmıştır. Daha yavaş bir donanımda ya da daha yüksek simülasyon hızında sistem gecikmesi artabilir (Bölüm 4.5).
+
+**Gelecek çalışmalar.** Pencere süresinin ve ardışık pencere sayısının kavşağın döngü süresine göre seçilmesi, yoğun planlar
+arasında doğrudan yön değişimi kuralı, en dolu yaklaşım göstergesinin karar kurallarına katılması, kavşaklar arası
+koordinasyon ve öğrenen kontrol yöntemleriyle karşılaştırma bu çalışmanın doğal devamıdır.
 
 ## 9. Kullanılan harita, veri kaynağı ve üçüncü taraf kütüphaneler
 
