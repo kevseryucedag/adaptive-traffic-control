@@ -78,10 +78,90 @@ taşıyan bir bağlantı kavşağı işlevi görür.
 
 ## 3. Veri / senaryo hazırlama süreci
 
-- OSM → netconvert, sinyal planları (sabit plan, Webster), E2 dedektörleri ve yaklaşım yönleri (main/side).
-- Senaryolar: normal, main-surge (ana aks ani talep), side-inflow (yan yol katılımı); temel trafik her senaryoda aynı, seed'ler 11/22/33.
-- Alternatif planlar (`main-long-green`, `side-priority`) ve sağlama testi (plan tüm koşu boyunca sabit).
-- Kaynak: `config/scenarios.yaml`, `sim/scenarios/generate_routes.py`, `sim/network/make_alt_plans.py`.
+### 3.1 Yol ağı
+
+OSM verisi SUMO `netconvert` (1.28.0) ile simülasyon ağına dönüştürülmüştür. Tüm dönüştürme ayarları
+`sim/network/inegol.netccfg` dosyasında saklanır; başlıcaları sinyalize kavşakların OSM ışık noktalarından tahmin
+edilmesi (`--tls.guess-signals`), bölünmüş yollardaki parçalı kavşak ve ışıkların birleştirilmesi (`--tls.join`,
+`--junctions.join`), yaya geçidi gibi basit ışıkların atılması (`--tls.discard-simple`) ve gereksiz geometrinin
+temizlenmesidir. Üretilen ağda tam olarak üç trafik ışığı vardır ve bunlar J1, J2, J3 kavşaklarına karşılık gelir.
+
+### 3.2 Dedektörler ve yaklaşım yönleri
+
+Her kavşağın gerçek yaklaşım şeritlerine 100 m uzunluğunda E2 (alan) dedektörleri yerleştirilmiştir. SUMO'nun hazır aracı
+(`generateTLSE2Detectors.py`) dedektörü tek bir şeride sığdırdığı için, OSM ağlarında kavşak öncesi şeritler çok kısa
+parçalara bölündüğünde 0,1–0,2 m gibi kullanışsız dedektörler üretmiştir. Bu nedenle `sim/network/make_detectors.py`
+yazılmıştır: betik, aynı ışığa ait iç bağlantı şeritlerini atlar, gerçek yaklaşım şeridinden geriye doğru düz giden yolu
+izleyerek birden çok şeridi tek bir dedektörde birleştirir, başka bir sinyalize kavşağa ulaşınca durur ve binek aracın
+giremediği şeritleri (servis, yaya, bisiklet) dışarıda bırakır. Sonuçta J1'de 4, J2'de 2, J3'te 5 olmak üzere 11 dedektör
+oluşmuştur.
+
+Her dedektöre bir yaklaşım yönü atanmıştır: koridor boyunca giden yaklaşımlar **ana aks (main)**, diğerleri **yan yol (side)**.
+Bu ayrım hem ana aks / yan yol doluluğunun ayrı hesaplanmasında hem de alternatif planların seçiminde kullanılır (Bölüm 5).
+
+### 3.3 Sinyal planları
+
+**Sabit zamanlı plan (baseline).** SUMO'nun `tlsCycleAdaptation.py` aracıyla, normal senaryonun (seed 11) trafiğine göre
+Webster yöntemiyle hesaplanmıştır. İlk hesapta bazı fazlar 4 sn gibi gerçekçi olmayan yeşil süreler aldığı için en az yeşil
+süre 10 sn, döngü 60–120 sn aralığıyla sınırlandırılmıştır. Ortaya çıkan döngüler J1 için 61 sn, J2 için 70 sn, J3 için 85 sn'dir.
+
+**Alternatif planlar.** Sabit plandaki her yeşil faz, yeşil verdiği bağlantıların hangi yaklaşımdan geldiğine göre ana aks
+fazı ya da yan yol fazı olarak sınıflandırılmış, sonra iki alternatif türetilmiştir (Tablo 3.1). Sarı süreler ve faz sırası
+değişmez; döngü 120 sn'yi aşarsa uzatma orantılı olarak küçültülür (`sim/network/make_alt_plans.py`).
+
+**Tablo 3.1.** Sinyal planları
+
+| Plan | Tanım | Kavşaklar |
+|---|---|---|
+| `fixed` | Webster sabit planı (baseline) | J1, J2, J3 |
+| `main-long-green` | Ana aks yeşil süreleri ×1,5 | J1, J2, J3 |
+| `side-priority` | Yan yol yeşil süreleri ×1,5 | J1, J3 (J2'de yan yol fazı yok) |
+
+Alternatif planların işe yaradığı, adaptif kontrolden önce her plan bütün koşu boyunca sabit tutularak doğrulanmıştır
+(seed 11, toplam gecikme = zaman kaybı + ağa giriş gecikmesi). Ana aks yoğunluğunda `main-long-green` toplam gecikmeyi
+254 sn'den 163 sn'ye (%36), yan yol yoğunluğunda `side-priority` 84 sn'den 62 sn'ye (%26) düşürmüştür. Normal trafikte
+ise iki alternatif de sabit plandan kötüdür (ortalama bekleme 34,3 sn'ye karşı 40,2 ve 44,4 sn). Bu sonuç, alternatif
+planların her zaman değil yalnızca yoğunluk anında devreye girmesi gerektiğini, yani adaptif kontrolün gerekçesini gösterir.
+
+### 3.4 Trafik senaryoları
+
+Talep, SUMO `randomTrips.py` ile sentetik olarak üretilir; ayarlar `config/scenarios.yaml` dosyasındadır ve rota dosyaları
+`sim/scenarios/generate_routes.py` ile üretilir (Tablo 3.2). Yoğunluk senaryolarının temel trafiği, aynı seed ile normal
+senaryodan birebir aynı üretilir; fark yalnızca eklenen akıştır. Her senaryo 3 farklı seed (11, 22, 33) ile 3600 sn
+çalıştırılır ve aynı rota dosyası hem sabit hem adaptif koşuda kullanılır. Üretilen dosyalardan tarih ve bilgisayara özel
+yol içeren başlıklar silindiği için aynı girdilerle her bilgisayarda birebir aynı dosyalar oluşur.
+
+**Tablo 3.2.** Senaryolar
+
+| Senaryo | Temel talep | Ek akış |
+|---|---|---|
+| `normal` | ~300 araç/sa (ortalama 12 sn'de bir araç), çoğunlukla ağ kenarlarından giriş-çıkış, en az 300 m yolculuk | — |
+| `main-surge` | normal ile aynı | Ankara Cd.'den batıya, üç kavşağın ana aks dedektörlerinden geçen akış: 1200–2100. sn, +600 araç/sa |
+| `side-inflow` | normal ile aynı | İstiklal Cd.'den J1'e katılıp Atatürk Bulvarı'na sağa dönen akış: 1200–2100. sn, +450 araç/sa |
+
+Yan yol senaryosu için önce J3'teki Mesudiye Cd. denenmiştir; ancak J3'te üç ayrı yan yol fazı olduğundan `side-priority`
+boş yan yolları da uzatmış ve sabit plandan kötü sonuç vermiştir. Bu nedenle yan yolları tek fazın taşıdığı J1 seçilmiştir.
+
+### 3.5 Modülerlik: ikinci ağ ile çalıştırma
+
+Sistemin belirli bir ağa bağlı olmadığını göstermek için SUMO `netgenerate` ile 3 kavşaklı yapay bir ızgara ağı (3×1,
+kavşaklar arası 200 m) oluşturulmuştur (`sim/grid/`, `config/grid/`). Batı–doğu aks ana aks, kuzey–güney kollar yan yol
+olarak tanımlanmış; dedektörler, Webster sabit planı, alternatif planlar ve senaryolar İnegöl ağıyla aynı betiklerle
+üretilmiştir. Ağ seçimi `.env` dosyasındaki üç satırla (`NETWORK_CONFIG`, `SCENARIOS_CONFIG`, `SIM_CONFIG`) yapılır;
+simülasyon, Spark, karar servisi ve Grafana kodunda hiçbir değişiklik gerekmez.
+
+Izgarada `main-surge` senaryosu adaptif modda çalıştırıldığında sistem uçtan uca çalışmış (12 dedektör, saniyede 60 kayıt,
+gönderim hatası yok). J1 1981. sn'de `main-long-green` planına geçmiş, yoğunluk bittikten sonra 2377. sn'de sabit plana
+dönmüştür (Şekil 3.1). Geçiş, yoğunluğun başlangıcından (1200. sn) çok sonra, bitişinden (2100. sn) yaklaşık 2 dk önce
+gelmiştir. Bu deneyde bir bulgu da ortaya çıkmıştır: ızgaranın 60 sn'lik döngüsü 30 sn'lik analiz pencereleriyle
+hizalandığından, kapasitenin altındaki yoğunluklarda (600 ve 900 araç/sa) kırmızıya denk gelen pencere `medium`, yeşile
+denk gelen pencere `low` düzeyinde kalmış ve art arda yoğun pencere oluşmamıştır. Karar servisi bunu doğru biçimde kalıcı
+bir sıkışma olarak görmemiş, plan ancak kapasiteyi aşan talepte (1300 araç/sa) değişmiştir. Aynı hizalanma bu koşuda da
+kuyruk her döngüde kısmen boşaldığı sürece sürmüş ve kararı geciktirmiştir; düzey ancak kuyruk döngüler boyunca birikince
+art arda yoğun kalmıştır. Bu, sabit 30 sn'lik pencerenin döngü süresinin tam katı olan ağlarda tepki süresini uzattığını
+gösterir; pencere süresi ya da ardışık pencere sayısı döngüye göre seçilerek iyileştirilebilir (Bölüm 8).
+
+**Şekil 3.1.** İkinci ağda (3×1 ızgara) sinyal planı zaman çizelgesi ve kontrol kararları (`docs/figures/grid_plan_timeline.png`)
 
 ## 4. Yazılım mimarisi ve veri akışı
 
