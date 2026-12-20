@@ -62,7 +62,7 @@ Projenin hedefleri şunlardır:
 
 Çalışma alanı, İnegöl (Bursa) şehir merkezinde Nuri Doğrul Caddesi – Ankara Caddesi koridorudur. Koridor, aynı doğu–batı
 aks üzerinde ardışık sıralanan üç sinyalize kavşaktan oluşur (Tablo 2.1). Kavşaklar arası mesafe 250–380 m'dir; bu kadar
-yakın kavşaklarda bir kavşakta oluşan kuyruk komşu kavşağın yaklaşımına kadar uzanabilir. Bu yapı, proje dokümanındaki
+yakın kavşaklarda bir kavşakta oluşan kuyruk komşu kavşağın yaklaşımına kadar uzanabilir. Bu yapı, proje dokümanındaki [1]
 "trafik akışı açısından birbirini etkileyen en az üç bağlantılı sinyalize kavşak" şartını karşılar.
 
 **Tablo 2.1.** Kavşaklar (batıdan doğuya)
@@ -77,7 +77,7 @@ Kavşaklar arası yaklaşık mesafe J1 → J2 ≈ 380 m, J2 → J3 ≈ 250 m'dir
 doğu 29.5197, kuzey 40.0823) yaklaşık 1 km × 520 m'dir; yoğun senaryolarda kuyrukların ağ dışına taşmaması için her
 kavşağın dış kollarında en az ~200 m pay bırakılmıştır.
 
-Harita verisi OpenStreetMap'ten (© OpenStreetMap katkıda bulunanlar, ODbL) 29.11.2026 tarihinde indirilmiş ve
+Harita verisi OpenStreetMap'ten [11] (© OpenStreetMap katkıda bulunanlar, ODbL) 29.11.2026 tarihinde indirilmiş ve
 `sim/network/inegol.osm` olarak depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik talebi sentetik ve
 tekrarlanabilir biçimde üretilmiştir (Bölüm 3.3). Kavşakların SUMO trafik ışığı kimlikleri ve dedektörleri
 `config/network.yaml` dosyasında, konum ayrıntıları `docs/location.md` dosyasında yer alır.
@@ -90,7 +90,7 @@ taşıyan bir bağlantı kavşağı işlevi görür.
 
 ### 3.1 Yol ağı
 
-OSM verisi SUMO `netconvert` (1.28.0) ile simülasyon ağına dönüştürülmüştür. Tüm dönüştürme ayarları
+OSM verisi SUMO [2], [6] `netconvert` (1.28.0) ile simülasyon ağına dönüştürülmüştür. Tüm dönüştürme ayarları
 `sim/network/inegol.netccfg` dosyasında saklanır; başlıcaları sinyalize kavşakların OSM ışık noktalarından tahmin
 edilmesi (`--tls.guess-signals`), bölünmüş yollardaki parçalı kavşak ve ışıkların birleştirilmesi (`--tls.join`,
 `--junctions.join`), yaya geçidi gibi basit ışıkların atılması (`--tls.discard-simple`) ve gereksiz geometrinin
@@ -112,7 +112,7 @@ Bu ayrım hem ana aks / yan yol doluluğunun ayrı hesaplanmasında hem de alter
 ### 3.3 Sinyal planları
 
 **Sabit zamanlı plan (baseline).** SUMO'nun `tlsCycleAdaptation.py` aracıyla, normal senaryonun (seed 11) trafiğine göre
-Webster yöntemiyle hesaplanmıştır. İlk hesapta bazı fazlar 4 sn gibi gerçekçi olmayan yeşil süreler aldığı için en az yeşil
+Webster yöntemiyle [3] hesaplanmıştır. İlk hesapta bazı fazlar 4 sn gibi gerçekçi olmayan yeşil süreler aldığı için en az yeşil
 süre 10 sn, döngü 60–120 sn aralığıyla sınırlandırılmıştır. Ortaya çıkan döngüler J1 için 61 sn, J2 için 70 sn, J3 için 85 sn'dir.
 
 **Alternatif planlar.** Sabit plandaki her yeşil faz, yeşil verdiği bağlantıların hangi yaklaşımdan geldiğine göre ana aks
@@ -178,7 +178,7 @@ gösterir; pencere süresi ya da ardışık pencere sayısı döngüye göre se�
 ## 4. Yazılım mimarisi ve veri akışı
 
 Sistem, birbirinden bağımsız servislerden oluşan ve Docker Compose ile tek komutla (`docker compose up -d`) başlatılan
-bir akış mimarisidir (Şekil 4.1). Servisler birbirleriyle yalnızca Apache Kafka üzerinden haberleşir; her servisin
+bir akış mimarisidir (Şekil 4.1). Servisler birbirleriyle yalnızca Apache Kafka [4], [7] üzerinden haberleşir; her servisin
 yapılandırması `config/` klasöründeki YAML dosyalarından ve `.env` dosyasından okunur, kod içinde sabit değer yoktur.
 Mesaj biçimleri, topic adları ve tablo şemaları ekip tarafından ortak bir arayüz sözleşmesinde (`docs/contracts.md`)
 sabitlenmiş ve her değişiklik sürüm numarasıyla kayda geçirilmiştir.
@@ -193,7 +193,7 @@ sabitlenmiş ve her değişiklik sürüm numarasıyla kayda geçirilmiştir.
 |---|---|---|
 | Simülasyon ve sim runner | SUMO 1.28 + TraCI (Python) | Simülasyonu yürütür, dedektör ölçümlerini Kafka'ya yazar, gelen plan komutlarını SUMO'da uygular |
 | Mesajlaşma | Apache Kafka 3.9 (KRaft) | Beş topic üzerinden servisler arası veri akışı |
-| Analiz katmanı | Spark Structured Streaming 3.5 | Kavşak bazında pencere göstergeleri ve yoğunluk düzeyi |
+| Analiz katmanı | Spark Structured Streaming 3.5 [5], [8] | Kavşak bazında pencere göstergeleri ve yoğunluk düzeyi |
 | Kontrol katmanı | Python karar servisi | Eşik kuralları ile plan seçimi |
 | Depolama | ClickHouse 25.8 | Ham ölçümler, pencere metrikleri, kararlar, gecikme ve süreklilik görünümleri |
 | Görselleştirme | Grafana 12.2 | Gerçek zamanlı izleme paneli |
@@ -610,7 +610,7 @@ depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik t
 | matplotlib | 3.11.2 | Sonuç grafikleri (`experiments/analyze.py`) |
 | Docker Desktop / Docker Compose | — | Tüm servislerin tek komutla çalıştırılması |
 
-Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
+Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
 `GRAFANA_IMAGE`).
 
 ## Ek A. MARL karşılaştırması (ek puan)
