@@ -50,8 +50,31 @@ Projenin hedefleri şunlardır:
 
 ## 2. Seçilen gerçek konum
 
-- Koridor, üç kavşak (J1, J2, J3), harita (OSM kaynağı ve tarihi), kavşakların rolü; J2'de yan yol fazı olmaması.
-- Kaynak: `docs/location.md`, `config/network.yaml`.
+Çalışma alanı, İnegöl (Bursa) şehir merkezinde Nuri Doğrul Caddesi – Ankara Caddesi koridorudur. Koridor, aynı doğu–batı
+aks üzerinde ardışık sıralanan üç sinyalize kavşaktan oluşur (Tablo 2.1). Kavşaklar arası mesafe 250–380 m'dir; bu kadar
+yakın kavşaklarda bir kavşakta oluşan kuyruk komşu kavşağın yaklaşımına kadar uzanabilir. Bu yapı, proje dokümanındaki
+"trafik akışı açısından birbirini etkileyen en az üç bağlantılı sinyalize kavşak" şartını karşılar.
+
+**Tablo 2.1.** Kavşaklar (batıdan doğuya)
+
+| Kısa ad | Konum | Yaklaşık konum (enlem, boylam) | Yaklaşımlar |
+|---|---|---|---|
+| J1 | Atatürk Bulvarı merkez kavşağı | 40.08011, 29.50982 | Ana aks: Nuri Doğrul Cd. (J2 yönünden). Yan yollar: İstiklal Cd., Hekimzade Sk., Ahmet Akyollu Cd. |
+| J2 | Nuri Doğrul Cd. – Yenişehir Cd. – Ankara Cd. | 40.07990, 29.51424 | Ana aks: Nuri Doğrul Cd. (iki yön). Güney kolu servis yolu olduğu için yan yol fazı yoktur. |
+| J3 | Ankara Cd. – Mesudiye Cd. | 40.07985, 29.51715 | Ana aks: Nuri Doğrul Cd. (doğuya), Ankara Cd. (batıya). Yan yollar: Aygen Sk., Mesudiye Cd., Osmanbey Cd. |
+
+Kavşaklar arası yaklaşık mesafe J1 → J2 ≈ 380 m, J2 → J3 ≈ 250 m'dir. Harita alanı (bbox: batı 29.5073, güney 40.0776,
+doğu 29.5197, kuzey 40.0823) yaklaşık 1 km × 520 m'dir; yoğun senaryolarda kuyrukların ağ dışına taşmaması için her
+kavşağın dış kollarında en az ~200 m pay bırakılmıştır.
+
+Harita verisi OpenStreetMap'ten (© OpenStreetMap katkıda bulunanlar, ODbL) 29.11.2026 tarihinde indirilmiş ve
+`sim/network/inegol.osm` olarak depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik talebi sentetik ve
+tekrarlanabilir biçimde üretilmiştir (Bölüm 3.3). Kavşakların SUMO trafik ışığı kimlikleri ve dedektörleri
+`config/network.yaml` dosyasında, konum ayrıntıları `docs/location.md` dosyasında yer alır.
+
+J2'nin farklı bir rolü vardır: güney kolu bir servis yolu olduğundan kavşakta yan yol için ayrı bir faz bulunmaz. Bu
+nedenle J2 için yalnızca ana aks planı (`main-long-green`) tanımlanmıştır ve kavşak, J1 ile J3 arasında ana aks akışını
+taşıyan bir bağlantı kavşağı işlevi görür.
 
 ## 3. Veri / senaryo hazırlama süreci
 
