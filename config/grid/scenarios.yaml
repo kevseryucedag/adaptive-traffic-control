@@ -1,0 +1,30 @@
+# İkinci ağın (3×1 ızgara) trafik senaryoları: İnegöl senaryolarıyla aynı yapı ve aynı seed'ler.
+# Rota dosyaları: python sim/scenarios/generate_routes.py --network-yaml config/grid/network.yaml --scenarios-yaml config/grid/scenarios.yaml
+
+seeds: [11, 22, 33]
+duration_s: 3600
+
+scenarios:
+  normal:
+    description: Normal trafik - ağ genelinde dengeli, sentetik talep
+    period_s: 12                 # ≈ saatte 300 araç
+    fringe_factor: 10            # araçlar çoğunlukla ağ kenarlarından girip çıkar
+    min_distance_m: 300
+
+  # S2: ana aks (batı → doğu) boyunca ani talep artışı; üç kavşağın ana aks dedektörlerinden geçer
+  # (e2_J1_3, e2_J2_1, e2_J3_1). Izgaranın 60 sn döngüsü 30 sn pencerelerle hizalandığı için 600 ve 900 araç/sa'te
+  # kuyruk her yeşilde boşaldı (düzey medium/low arasında gidip geldi); kapasiteyi aşan 1300 araç/sa kullanılır.
+  main-surge:
+    description: Ana aks ani talep artışı (batıdan doğuya, 15 dakika)
+    base: normal
+    extra_flows:
+      - { name: surge, from_edge: "left0A0", to_edge: "C0right0",
+          begin_s: 1200, end_s: 2100, veh_per_hour: 1300 }
+
+  # S3: yan yoldan yüksek katılım; J2'yi kuzeyden güneye geçer (e2_J2_4).
+  side-inflow:
+    description: J2'ye kuzey yan yoldan katılım (15 dakika)
+    base: normal
+    extra_flows:
+      - { name: inflow, from_edge: "top1B0", to_edge: "B0bottom1",
+          begin_s: 1200, end_s: 2100, veh_per_hour: 450 }

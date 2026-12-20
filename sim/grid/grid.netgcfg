@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modülerlik testi için ikinci ağ: 3 kavşaklı sentetik ızgara (3×1), netgenerate ile üretilir.
+     Kullanım (repo kökünden, SUMO kurulu ortamda):  netgenerate -c sim/grid/grid.netgcfg
+     Batı-doğu aks ana aks, kuzey-güney kollar yan yoldur. Kavşaklar A0, B0, C0 (batıdan doğuya). -->
+<configuration>
+    <grid_network>
+        <grid value="true"/>
+        <grid.x-number value="3"/>
+        <grid.y-number value="1"/>
+        <grid.x-length value="200"/>
+        <grid.attach-length value="200"/>
+    </grid_network>
+    <tls_building>
+        <tls.set value="A0,B0,C0"/>
+    </tls_building>
+    <processing>
+        <no-turnarounds value="true"/>
+    </processing>
+    <output>
+        <output-file value="grid.net.xml"/>
+    </output>
+</configuration>

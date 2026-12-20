@@ -17,6 +17,7 @@ Kullanım (repo kökünden):
   python sim/network/make_alt_plans.py            # planları üret
   python sim/network/make_alt_plans.py --check    # her planı normal senaryoda dene (SUMO gerekir)
   python sim/network/make_alt_plans.py --check --cfg sim/scenarios/main-surge/main-surge_seed11.sumocfg
+  python sim/network/make_alt_plans.py --network-yaml config/grid/network.yaml   # başka bir ağ
 """
 import argparse
 import os
@@ -124,7 +125,7 @@ def check(nw, cfg=None):
     import traci
     sc = nw["generation"]["fixed_plan"]
     cfg = (ROOT / cfg) if cfg else \
-        ROOT / "sim" / "scenarios" / sc["demand_scenario"] / f"{sc['demand_scenario']}_seed{sc['demand_seed']}.sumocfg"
+        ROOT / nw.get("scenarios_dir", "sim/scenarios") / sc["demand_scenario"] / f"{sc['demand_scenario']}_seed{sc['demand_seed']}.sumocfg"
     plans = ["fixed", "main-long-green", "side-priority"]
     print(f"\nSağlama testi: {cfg.relative_to(ROOT).as_posix()} (plan tüm koşu boyunca sabit)")
     for plan in plans:
@@ -154,9 +155,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="planları bir senaryoda dene")
     p.add_argument("--cfg", help="--check için .sumocfg (varsayılan: normal senaryo)")
+    p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
     a = p.parse_args()
     sys.stdout.reconfigure(errors="replace")  # Windows konsolunda/borusunda karakter hatası olmasın
-    nw = yaml.safe_load((ROOT / "config" / "network.yaml").read_text(encoding="utf-8"))
+    nw = yaml.safe_load(Path(a.network_yaml).read_text(encoding="utf-8"))
     generate(nw)
     if a.check:
         check(nw, a.cfg)

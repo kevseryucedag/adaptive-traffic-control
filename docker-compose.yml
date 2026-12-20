@@ -153,6 +153,7 @@ services:
     volumes:
       - spark-checkpoints:/opt/checkpoints
       - ./config:/opt/config:ro
+      - ${NETWORK_CONFIG:-./config/network.yaml}:/opt/config/network.yaml:ro   # ağ seçimi (.env)
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -178,6 +179,7 @@ services:
       CONFIG_DIR: /app/config
     volumes:
       - ./config:/app/config:ro
+      - ${NETWORK_CONFIG:-./config/network.yaml}:/app/config/network.yaml:ro   # ağ seçimi (.env)
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -203,6 +205,8 @@ services:
       RUN_ID: ${RUN_ID:-}                              # boşsa sim_runner.py kendisi üretir
     volumes:
       - ./config:/app/config:ro
+      - ${NETWORK_CONFIG:-./config/network.yaml}:/app/config/network.yaml:ro       # ağ seçimi (.env)
+      - ${SCENARIOS_CONFIG:-./config/scenarios.yaml}:/app/config/scenarios.yaml:ro
       - ./sim/output:/app/sim/output              # tripinfo/summary çıktıları bilgisayara yazılır
     depends_on:
       kafka-init:

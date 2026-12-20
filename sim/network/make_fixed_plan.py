@@ -10,9 +10,11 @@ aynı dosyayı üretir (proje dokümanı Bölüm 9, yeniden çalıştırılabili
 
 Kullanım (repo kökünden):
   python sim/network/make_fixed_plan.py
+  python sim/network/make_fixed_plan.py --network-yaml config/grid/network.yaml   # başka bir ağ
 
 Gereksinim: SUMO kurulu ve SUMO_HOME tanımlı, PyYAML.
 """
+import argparse
 import os
 import re
 import subprocess
@@ -25,11 +27,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--network-yaml", default=str(ROOT / "config" / "network.yaml"))
+    a = p.parse_args()
     sumo_home = os.environ.get("SUMO_HOME")
     if not sumo_home:
         sys.exit("SUMO_HOME tanımlı değil.")
 
-    nw = yaml.safe_load((ROOT / "config" / "network.yaml").read_text(encoding="utf-8"))
+    nw = yaml.safe_load(Path(a.network_yaml).read_text(encoding="utf-8"))
     fp = nw["generation"]["fixed_plan"]
     tls_files = [f for f in nw.get("additional_files", []) if f.endswith(".tls.add.xml")]
     if len(tls_files) != 1:
@@ -38,7 +43,7 @@ def main():
     net = ROOT / nw["net_file"]
     out = ROOT / tls_files[0]
     sc = fp["demand_scenario"]
-    routes = ROOT / "sim" / "scenarios" / sc / f"{sc}_seed{fp['demand_seed']}.rou.xml"
+    routes = ROOT / nw.get("scenarios_dir", "sim/scenarios") / sc / f"{sc}_seed{fp['demand_seed']}.rou.xml"
     if not routes.exists():
         sys.exit(f"{routes.relative_to(ROOT)} yok. Önce: python sim/scenarios/generate_routes.py")
 

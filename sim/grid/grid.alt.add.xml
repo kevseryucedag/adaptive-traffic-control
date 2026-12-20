@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- make_alt_plans.py ile üretildi; elle düzenlemeyin -->
+<additional>
+    <tlLogic id="A0" type="static" programID="main-long-green" offset="0">  <!-- J1 -->
+        <phase duration="14" state="GGgrrrGGgrrr"/>  <!-- side -->
+        <phase duration="4" state="yyyrrryyyrrr"/>  <!-- yellow -->
+        <phase duration="57" state="rrrGGgrrrGGg"/>  <!-- main -->
+        <phase duration="4" state="rrryyyrrryyy"/>  <!-- yellow -->
+    </tlLogic>
+    <tlLogic id="A0" type="static" programID="side-priority" offset="0">  <!-- J1 -->
+        <phase duration="21" state="GGgrrrGGgrrr"/>  <!-- side -->
+        <phase duration="4" state="yyyrrryyyrrr"/>  <!-- yellow -->
+        <phase duration="38" state="rrrGGgrrrGGg"/>  <!-- main -->
+        <phase duration="4" state="rrryyyrrryyy"/>  <!-- yellow -->
+    </tlLogic>
+    <tlLogic id="B0" type="static" programID="main-long-green" offset="0">  <!-- J2 -->
+        <phase duration="16" state="GGgrrrGGgrrr"/>  <!-- side -->
+        <phase duration="4" state="yyyrrryyyrrr"/>  <!-- yellow -->
+        <phase duration="54" state="rrrGGgrrrGGg"/>  <!-- main -->
+        <phase duration="4" state="rrryyyrrryyy"/>  <!-- yellow -->
+    </tlLogic>
+    <tlLogic id="B0" type="static" programID="side-priority" offset="0">  <!-- J2 -->
+        <phase duration="24" state="GGgrrrGGgrrr"/>  <!-- side -->
+        <phase duration="4" state="yyyrrryyyrrr"/>  <!-- yellow -->
+        <phase duration="36" state="rrrGGgrrrGGg"/>  <!-- main -->
+        <phase duration="4" state="rrryyyrrryyy"/>  <!-- yellow -->
+    </tlLogic>
+    <tlLogic id="C0" type="static" programID="main-long-green" offset="0">  <!-- J3 -->
+        <phase duration="14" state="GGgrrrGGgrrr"/>  <!-- side -->
+        <phase duration="4" state="yyyrrryyyrrr"/>  <!-- yellow -->
+        <phase duration="57" state="rrrGGgrrrGGg"/>  <!-- main -->
+        <phase duration="4" state="rrryyyrrryyy"/>  <!-- yellow -->
+    </tlLogic>
+    <tlLogic id="C0" type="static" programID="side-priority" offset="0">  <!-- J3 -->
+        <phase duration="21" state="GGgrrrGGgrrr"/>  <!-- side -->
+        <phase duration="4" state="yyyrrryyyrrr"/>  <!-- yellow -->
+        <phase duration="38" state="rrrGGgrrrGGg"/>  <!-- main -->
+        <phase duration="4" state="rrryyyrrryyy"/>  <!-- yellow -->
+    </tlLogic>
+</additional>

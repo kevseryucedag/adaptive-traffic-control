@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- make_fixed_plan.py ile üretildi (Webster); elle düzenlemeyin -->
+
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <tlLogic id="A0" type="static" programID="fixed" offset="0">
+        <phase duration="14" state="GGgrrrGGgrrr"/>
+        <phase duration="4" state="yyyrrryyyrrr"/>
+        <phase duration="38" state="rrrGGgrrrGGg"/>
+        <phase duration="4" state="rrryyyrrryyy"/>
+    </tlLogic>
+    <tlLogic id="B0" type="static" programID="fixed" offset="0">
+        <phase duration="16" state="GGgrrrGGgrrr"/>
+        <phase duration="4" state="yyyrrryyyrrr"/>
+        <phase duration="36" state="rrrGGgrrrGGg"/>
+        <phase duration="4" state="rrryyyrrryyy"/>
+    </tlLogic>
+    <tlLogic id="C0" type="static" programID="fixed" offset="0">
+        <phase duration="14" state="GGgrrrGGgrrr"/>
+        <phase duration="4" state="yyyrrryyyrrr"/>
+        <phase duration="38" state="rrrGGgrrrGGg"/>
+        <phase duration="4" state="rrryyyrrryyy"/>
+    </tlLogic>
+</additional>

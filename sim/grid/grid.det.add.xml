@@ -1,0 +1,15 @@
+<!-- make_detectors.py ile üretildi; elle düzenlemeyin, betiği yeniden çalıştırın -->
+<additional>
+    <laneAreaDetector id="e2_J1_1" lanes="B0A0_0" pos="85.60" endPos="185.60" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | - | 100 m -->
+    <laneAreaDetector id="e2_J1_2" lanes="bottom0A0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | - | 100 m -->
+    <laneAreaDetector id="e2_J1_3" lanes="left0A0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | - | 100 m -->
+    <laneAreaDetector id="e2_J1_4" lanes="top0A0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J1 | - | 100 m -->
+    <laneAreaDetector id="e2_J2_1" lanes="A0B0_0" pos="85.60" endPos="185.60" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J2 | - | 100 m -->
+    <laneAreaDetector id="e2_J2_2" lanes="C0B0_0" pos="85.60" endPos="185.60" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J2 | - | 100 m -->
+    <laneAreaDetector id="e2_J2_3" lanes="bottom1B0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J2 | - | 100 m -->
+    <laneAreaDetector id="e2_J2_4" lanes="top1B0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J2 | - | 100 m -->
+    <laneAreaDetector id="e2_J3_1" lanes="B0C0_0" pos="85.60" endPos="185.60" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | - | 100 m -->
+    <laneAreaDetector id="e2_J3_2" lanes="bottom2C0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | - | 100 m -->
+    <laneAreaDetector id="e2_J3_3" lanes="right0C0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | - | 100 m -->
+    <laneAreaDetector id="e2_J3_4" lanes="top2C0_0" pos="92.80" endPos="192.80" freq="30" file="e2_output.xml" friendlyPos="true"/>  <!-- J3 | - | 100 m -->
+</additional>
