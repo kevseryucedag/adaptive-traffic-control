@@ -12,16 +12,11 @@ düzeni. Ana sistemden (Kafka, Spark, karar servisi) bağımsızdır; SUMO'yu do
 
 ## Kurulum (WSL Ubuntu 26.04)
 
-Sistem Python'u 3.14 olabilir; EPyMARL için ayrı bir Python 3.11 ortamı kullanılır. Klasör Linux tarafında olmalıdır
+Sistem Python'u 3.14 olabilir; EPyMARL için ayrı bir Python 3.11 ortamı kullanılır. SUMO 1.28 de bu ortamın içine
+pip ile kurulur (sistemde `apt` ile 1.28 kuruluysa o da kullanılabilir; sürüm aynı olmalıdır). Klasör Linux tarafında olmalıdır
 (`/mnt/c` altında eğitim yavaşlar).
 
 ```bash
-# 0. SUMO 1.28 (SUMO'nun resmi PPA'sından; ana sistemle aynı sürüm)
-sudo add-apt-repository -y ppa:sumo/stable
-sudo apt update && sudo apt install -y sumo sumo-tools
-echo 'export SUMO_HOME=/usr/share/sumo' >> ~/.bashrc && source ~/.bashrc
-sumo --version | head -1        # Eclipse SUMO sumo 1.28.0
-
 # 1. uv ve Python 3.11 ortamı
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
@@ -30,6 +25,13 @@ source ~/marl/.venv/bin/activate
 
 # WSL'de çok sayıda eşzamanlı indirme zaman aşımına düşebilir
 export UV_CONCURRENT_DOWNLOADS=2 UV_HTTP_TIMEOUT=180
+
+# SUMO 1.28, ortamın içine (sürüm sabit; SUMO'nun PPA'sı artık 1.29 kuruyor).
+# SUMO_HOME, ortam her etkinleştirildiğinde ayarlanır.
+uv pip install "eclipse-sumo==1.28.0"
+echo 'export SUMO_HOME=$(python -c "import sumo; print(sumo.SUMO_HOME)")' >> ~/marl/.venv/bin/activate
+source ~/marl/.venv/bin/activate
+sumo --version | head -1        # Eclipse SUMO sumo 1.28.0
 
 # 2. EPyMARL (sabit sürüm)
 git clone https://github.com/uoe-agents/epymarl.git && git -C epymarl checkout fe272a3
