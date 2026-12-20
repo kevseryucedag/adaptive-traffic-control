@@ -217,32 +217,140 @@ yükseldiği görülmüştür. Bu nedenle tüm deney koşuları bilgisayar prizd
 
 ## 7. Sonuçlar
 
-**Tablo 7.1.** Trafik metrikleri (her senaryo için; seed ortalaması ± std)
+Bu bölümdeki sonuçlar 18 koşunun tamamından (3 senaryo × 2 kontrol türü × 3 seed, her biri 3600 sn) elde
+edilmiştir. Tüm koşularda veri akışı kesintisizdir: kayıp mesaj ve eksik pencere oranı 0'dır (Tablo 7.3). Değerler
+seed ortalaması ± standart sapma olarak verilmiş, iyileşme Bölüm 6.4'teki formülle hesaplanmıştır (pozitif değer
+adaptif kontrolün daha iyi olduğunu gösterir).
 
-| Metrik | Sabit | Adaptif | % değişim |
-|---|---|---|---|
-| Ortalama bekleme (sn) | | | |
-| Ortalama kuyruk (araç) | | | |
-| Ortalama seyahat süresi (sn) | | | |
-| Throughput (araç/sa) | | | |
-| Ortalama hız (m/s) | | | |
-| Ortalama duruş sayısı | | | |
+### 7.1 Trafik performansı
 
-**Tablo 7.2.** Sistem metrikleri
+**Tablo 7.1.** Trafik metrikleri (seed ortalaması ± std, n = 3)
 
-| Metrik | Değer |
-|---|---|
-| Uçtan uca gecikme t3 − t0 (ortalama / p95) | |
-| Spark gecikmesi t1 − t0 (ortalama / p95) | |
-| İşlenen kayıt/sn | |
-| Kayıp mesaj / eksik pencere oranı | |
+| Senaryo | Metrik | Sabit | Adaptif | İyileşme % |
+|---|---|---|---|---|
+| normal | Ortalama bekleme (sn) | 33,42 ± 2,28 | 33,20 ± 2,23 | +0,7 |
+| | Ortalama kuyruk (araç) | 0,60 ± 0,02 | 0,60 ± 0,02 | +0,2 |
+| | Ortalama seyahat süresi (sn) | 108,32 ± 3,91 | 107,89 ± 3,64 | +0,4 |
+| | Throughput (araç/sa) | 291,3 ± 1,2 | 291,7 ± 0,6 | +0,1 |
+| | Ortalama hız (m/s) | 8,57 ± 0,14 | 8,60 ± 0,15 | +0,3 |
+| | Ortalama duruş sayısı | 1,24 ± 0,08 | 1,22 ± 0,07 | +1,5 |
+| | Ortalama zaman kaybı (sn) | 57,25 ± 3,24 | 56,85 ± 3,02 | +0,7 |
+| | Ortalama ağa giriş gecikmesi (sn) | 0,02 ± 0,03 | 0,11 ± 0,15 | ihmal edilebilir |
+| | Ortalama toplam gecikme (sn) | 57,27 ± 3,21 | 56,95 ± 3,09 | +0,5 |
+| main-surge | Ortalama bekleme (sn) | 151,90 ± 32,32 | 128,40 ± 22,75 | **+15,5** |
+| | Ortalama kuyruk (araç) | 3,29 ± 0,41 | 3,25 ± 0,40 | +1,2 |
+| | Ortalama seyahat süresi (sn) | 253,52 ± 38,69 | 223,06 ± 25,22 | +12,0 |
+| | Throughput (araç/sa) | 436,0 ± 9,0 | 435,7 ± 8,6 | −0,1 |
+| | Ortalama hız (m/s) | 4,52 ± 0,62 | 5,07 ± 0,47 | +12,3 |
+| | Ortalama duruş sayısı | 3,23 ± 0,46 | 2,71 ± 0,28 | +16,1 |
+| | Ortalama zaman kaybı (sn) | 197,55 ± 37,48 | 167,90 ± 24,76 | +15,0 |
+| | Ortalama ağa giriş gecikmesi (sn) | 9,07 ± 5,83 | 1,34 ± 1,63 | +85,3 |
+| | Ortalama toplam gecikme (sn) | 206,62 ± 43,28 | 169,23 ± 26,32 | **+18,1** |
+| side-inflow | Ortalama bekleme (sn) | 51,07 ± 17,05 | 37,87 ± 5,76 | **+25,8** |
+| | Ortalama kuyruk (araç) | 1,33 ± 0,35 | 1,08 ± 0,15 | +18,9 |
+| | Ortalama seyahat süresi (sn) | 117,76 ± 21,79 | 100,99 ± 7,07 | +14,2 |
+| | Throughput (araç/sa) | 399,7 ± 11,9 | 399,7 ± 11,2 | 0,0 |
+| | Ortalama hız (m/s) | 6,53 ± 1,27 | 7,40 ± 0,54 | +13,4 |
+| | Ortalama duruş sayısı | 1,63 ± 0,43 | 1,31 ± 0,14 | +19,8 |
+| | Ortalama zaman kaybı (sn) | 77,09 ± 21,58 | 60,85 ± 7,50 | +21,1 |
+| | Ortalama ağa giriş gecikmesi (sn) | 0,72 ± 0,59 | 0,18 ± 0,25 | +75,3 |
+| | Ortalama toplam gecikme (sn) | 77,81 ± 22,13 | 61,03 ± 7,72 | **+21,6** |
 
-**Tablo 7.3.** Kontrol kararları: senaryo başına plan değişikliği sayısı ve ilk karar anı.
+Normal senaryoda iki kontrol türü arasında anlamlı fark yoktur (tüm metriklerde %2'nin altında); talep sabit planın
+kapasitesi içinde kaldığından adaptif kontrolün düzeltecek bir durumu yoktur. Ağa giriş gecikmesinin yüzde değişimi
+bu senaryoda verilmemiştir: her iki değer de 0,2 sn'nin altındadır ve oran anlamsız derecede büyük çıkmaktadır.
 
-- **Şekil 7.1:** senaryo bazında çubuk grafikler (sabit / adaptif, hata çubukları = std).
-- **Şekil 7.2:** kuyruk – zaman grafiği, plan değişim anları işaretli (ör. main-surge J3, side-inflow J1).
-- **Şekil 7.3:** uçtan uca gecikme dağılımı.
-- **Şekil 7.4:** Grafana canlı izleme ekranı (destekleyici; sonuçların yerine geçmez).
+Yoğun senaryolarda adaptif kontrol tüm gecikme metriklerini iyileştirmiştir. Ortalama bekleme side-inflow'da
+%25,8, main-surge'de %15,5; toplam gecikme sırasıyla %21,6 ve %18,1 azalmıştır. Duruş sayısındaki düşüş
+(%16–20) ve ortalama hızdaki artış (%12–13) aynı yöndedir. main-surge'de en büyük göreli kazanç ağa giriş
+gecikmesindedir (%85,3): sabit planda ana aks girişinde biriken kuyruk yeni araçların ağa girmesini geciktirirken,
+ana aksa uzun yeşil verilmesi bu birikimi büyük ölçüde önlemiştir. Adaptif kontrolün standart sapması her iki yoğun
+senaryoda da daha düşüktür; yani sonuç seed'e daha az bağlıdır.
+
+Throughput iki kontrol türünde aynıdır. Bu beklenen bir sonuçtur: tüm senaryolarda toplam talep ağın kapasitesinin
+altındadır ve araçların neredeyse tamamı koşu bitmeden yolculuğunu tamamlar; kontrol türü araçların *ne kadar
+sürede* geçtiğini değiştirir, *kaç aracın* geçtiğini değil. Ortalama kuyrukta main-surge'deki küçük fark (%1,2),
+kuyruğun üç kavşak ve tüm koşu (yoğunluğun olmadığı 45 dakika dahil) üzerinden ortalanmasından kaynaklanır;
+kavşak bazında etki Şekil 7.2 ve 7.3'te görülmektedir.
+
+![Şekil 7.1](figures/bar_traffic.png)
+
+**Şekil 7.1.** Senaryo bazında trafik metrikleri (seed ortalaması, hata çubukları = std)
+
+### 7.2 Kontrol kararları
+
+**Tablo 7.2.** Seed bazında adaptif kontrol: plan değişikliği komutu sayısı ve ortalama bekleme
+
+| Senaryo | Seed | Komut sayısı | Bekleme – sabit (sn) | Bekleme – adaptif (sn) | İyileşme % |
+|---|---|---|---|---|---|
+| normal | 11 | 2 | 33,93 | 34,06 | −0,4 |
+| | 22 | 10 | 35,40 | 34,87 | +1,5 |
+| | 33 | 2 | 30,93 | 30,67 | +0,8 |
+| main-surge | 11 | 4 | 187,41 | 115,85 | +38,2 |
+| | 22 | 14 | 144,07 | 154,66 | −7,4 |
+| | 33 | 8 | 124,21 | 114,68 | +7,7 |
+| side-inflow | 11 | 4 | 55,01 | 37,45 | +31,9 |
+| | 22 | 12 | 65,80 | 43,82 | +33,4 |
+| | 33 | 4 | 32,39 | 32,33 | +0,2 |
+
+Her yoğun plan dönemi iki komuttan oluşur (yoğun plana geçiş ve sabit plana dönüş). Kazanç, sabit planın ne kadar
+sıkıştığına bağlıdır: sabit planda bekleme yüksek olan koşularda (main-surge s11, side-inflow s11 ve s22) iyileşme
+%30'un üzerindedir; side-inflow s33'te ise ek akış sabit planı zorlamadığından (bekleme normal senaryo düzeyinde)
+fark yoktur. main-surge s22'de adaptif kontrol sabit plandan %7,4 kötü sonuç vermiştir; bu koşuda 14 komutla en
+sık plan değişikliği yapılmıştır. Sık geçişlerde her değişiklik döngü sonunda uygulandığından (Bölüm 4.2) plan
+çoğu zaman talebin gerisinde kalmaktadır. Normal senaryoda da kısa süreli yoğunlaşmalar nedeniyle 2–10 komut
+üretilmiş, ancak bunların trafiğe etkisi %2'nin altında kalmıştır.
+
+![Şekil 7.2](figures/queue_side-inflow.png)
+
+**Şekil 7.2.** side-inflow, J1: kuyruk ve plan değişim anları (seed 11)
+
+Şekil 7.2'de yan yol akışı 1200. sn'de başlamakta, J1 yaklaşık 1400. sn'de yan yol öncelikli plana
+(`side-priority`) geçmektedir. Sabit planda kuyruk 12–16 araç arasında salınırken adaptif kontrolde çoğunlukla
+2–6 araçta kalmaktadır. Akış 2100. sn'de bittikten sonra kavşak yaklaşık 2280. sn'de sabit plana dönmektedir;
+arada bir kez sabit plana dönülüp (1750. sn) yeniden yan yol planına geçilmiştir (1934. sn).
+
+![Şekil 7.3](figures/queue_main-surge.png)
+
+**Şekil 7.3.** main-surge, J1: kuyruk ve plan değişim anları (seed 11)
+
+Şekil 7.3'te J1 ana aks uzun yeşil planına (`main-long-green`) yaklaşık 1650. sn'de, yani yoğunluk başladıktan
+450 sn sonra geçmekte ve 2600. sn civarında sabit plana dönmektedir. Bu grafikte J1'in ortalama kuyruğu adaptif
+kontrolde daha yüksektir (en çok 24 araç): ana aksa verilen uzun yeşil süresince yan yollar daha uzun beklemektedir.
+Buna rağmen ana aks boyunca üç kavşaktan geçen yoğun akış hızlandığından ağ genelinde bekleme bu koşuda %38,2
+azalmıştır (Tablo 7.2). Yani adaptif kontrol kuyruğu kavşaklar ve yaklaşımlar arasında yeniden dağıtmakta, toplam
+gecikmeyi azaltmaktadır.
+
+### 7.3 Sistem performansı ve gecikme
+
+**Tablo 7.3.** Sistem metrikleri (koşu ortalaması ± std; uçtan uca gecikme yalnızca adaptif koşularda oluşur)
+
+| Metrik | Sabit | Adaptif |
+|---|---|---|
+| Uçtan uca gecikme t3 − t0, ortalama (sn) | — | 11,76 ± 3,57 |
+| Uçtan uca gecikme t3 − t0, p95 (sn) | — | 15,74 ± 2,53 |
+| Spark gecikmesi t1 − t0, ortalama (sn) | 2,58 ± 0,27 | 2,42 ± 0,23 |
+| Spark gecikmesi t1 − t0, p95 (sn) | 2,66 ± 0,30 | 2,53 ± 0,26 |
+| İşlenen kayıt/sn (Spark) | 126,8 ± 8,8 | 130,6 ± 18,0 |
+| Kayıp mesaj oranı (%) | 0 | 0 |
+| Eksik pencere oranı (%) | 0 | 0 |
+
+Analiz katmanı gecikmesi (t1 − t0) tüm koşularda 2–3 sn arasındadır (medyan 2,41 sn); bu, 2 sn'lik watermark ile
+mikro-batch süresinin toplamına karşılık gelir ve Bölüm 4.5'teki ölçümle uyumludur. Uçtan uca gecikme (t3 − t0)
+3–22 sn arasında dağılmaktadır (medyan 11,50 sn). Bu sürenin yaklaşık 2,5 sn'si analiz katmanına aittir;
+büyük kısmı ise komutun sinyal döngüsünün sonuna kadar bekletilmesinden kaynaklanır (Bölüm 4.2). Komut döngünün
+hangi anında geldiğine bağlı olarak bu bekleme sıfır ile bir döngü süresi arasında değiştiğinden dağılım geniştir
+(Şekil 7.4). `SIM_SPEED` = 5 ile 11,5 sn'lik gerçek zamanlı gecikme yaklaşık 57 simülasyon saniyesine karşılık
+gelir. 30 sn'lik pencere ve N = 3 ardışık pencere kuralıyla birlikte, yoğunluğun başlamasından planın değişmesine
+kadar geçen süre birkaç dakikayı bulmaktadır (Şekil 7.2–7.3). Bu gecikmenin etkisi Bölüm 8'de tartışılmaktadır.
+
+Spark saniyede ortalama 127–131 kayıt işlemiştir. Sistem simülasyonun ürettiği akışa (11 dedektör × saniyede 1
+ölçüm × `SIM_SPEED` 5 = saniyede 55 kayıt) rahatça yetişmektedir; 18 koşuda toplam 712.602 kaydın hiçbiri
+kaybolmamış ve hiçbir pencere eksik kalmamıştır.
+
+![Şekil 7.4](figures/latency_dist.png)
+
+**Şekil 7.4.** Gecikme dağılımları: Spark gecikmesi (pencere başına) ve uçtan uca gecikme (karar başına), tüm koşular
 
 ## 8. Tartışma
 
