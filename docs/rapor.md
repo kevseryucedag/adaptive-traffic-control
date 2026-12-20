@@ -620,4 +620,16 @@ Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAG
 
 ## Kaynakça
 
-- Proje dokümanı, SUMO / Kafka / Spark / ClickHouse belgeleri, kullanılan makaleler.
+1. Yazılım Geliştirme – I Dersi, 2. Proje Dosyası: Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi, 2026.
+2. P. A. Lopez, M. Behrisch, L. Bieker-Walz, J. Erdmann, Y.-P. Flötteröd, R. Hilbrich, L. Lücken, J. Rummel, P. Wagner,
+   E. Wießner, "Microscopic Traffic Simulation using SUMO," *IEEE Intelligent Transportation Systems Conference (ITSC)*, 2018.
+3. F. V. Webster, "Traffic Signal Settings," *Road Research Technical Paper No. 39*, Road Research Laboratory, Londra, 1958.
+4. J. Kreps, N. Narkhede, J. Rao, "Kafka: a Distributed Messaging System for Log Processing," *NetDB Workshop*, 2011.
+5. M. Armbrust ve diğ., "Structured Streaming: A Declarative API for Real-Time Applications in Apache Spark,"
+   *ACM SIGMOD*, 2018.
+6. SUMO belgeleri: https://sumo.dlr.de/docs/
+7. Apache Kafka belgeleri: https://kafka.apache.org/documentation/
+8. Apache Spark Structured Streaming programlama kılavuzu: https://spark.apache.org/docs/3.5.5/structured-streaming-programming-guide.html
+9. ClickHouse belgeleri: https://clickhouse.com/docs
+10. Grafana belgeleri: https://grafana.com/docs/grafana/latest/
+11. OpenStreetMap katkıda bulunanlar, OpenStreetMap, https://www.openstreetmap.org (ODbL)
