@@ -161,6 +161,8 @@ kuyruk her döngüde kısmen boşaldığı sürece sürmüş ve kararı geciktir
 art arda yoğun kalmıştır. Bu, sabit 30 sn'lik pencerenin döngü süresinin tam katı olan ağlarda tepki süresini uzattığını
 gösterir; pencere süresi ya da ardışık pencere sayısı döngüye göre seçilerek iyileştirilebilir (Bölüm 8).
 
+![Şekil 3.1](figures/grid_plan_timeline.png)
+
 **Şekil 3.1.** İkinci ağda (3×1 ızgara) sinyal planı zaman çizelgesi ve kontrol kararları (`docs/figures/grid_plan_timeline.png`)
 
 ## 4. Yazılım mimarisi ve veri akışı
@@ -317,8 +319,9 @@ tanımlanmıştır.
 
 İkinci adımda giriş düzeyi `high` iken yoğunluk anında `high` ve `medium` pencereler art arda gelmiş; ana aks yoğunluğunda
 ilk karar ancak 1740. sn'de çıkmış, yan yol yoğunluğunda ise hiç karar çıkmamıştır. Giriş düzeyi `medium` (ve üstü)
-yapılınca normal senaryoda hiçbir plan değişikliği olmamış (titreşim yok), yoğun senaryolarda ise kararlar yoğunluğun
-başlamasından (1200. sn) kısa süre sonra verilmiştir (Tablo 5.3).
+yapılınca bu kalibrasyon koşusunda normal senaryoda hiçbir plan değişikliği olmamıştır (3600 sn'lik deney koşularında normal
+senaryoda da 2–10 komut üretilmiştir; Bölüm 7.2). Yoğun senaryolarda ise ilk plan değişikliği, yoğunluğun başlamasından
+(1200. sn) main-surge'de J3'te ~160 sn, J1'de ~450 sn, side-inflow'da J1'de ~200 sn sonra uygulanmıştır (Tablo 5.3).
 
 **Tablo 5.3.** Kalibrasyon koşuları (seed 11, adaptif, 2700 sn; giriş düzeyi `medium`)
 
