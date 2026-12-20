@@ -564,8 +564,8 @@ sıfıra yakın kalmıştır (Tablo 7.2). Normal trafikte kayda değer bir kayı
 ne kadar sürede geçtiğini değiştirmiştir. Adaptif kontrol kuyruğu ortadan kaldırmamış, yaklaşımlar arasında yeniden dağıtmıştır:
 main-surge'de J1'in yan yolları daha uzun beklerken ana aks boyunca toplam gecikme azalmıştır (Şekil 7.3).
 
-**Tepki süresi.** Yoğunluğun başlamasından planın değişmesine kadar geçen süre 160–450 sn'dir (Bölüm 5.3). Bu sürenin küçük
-bir kısmı sistem gecikmesinden (uçtan uca medyan 11,5 sn), büyük kısmı karar kuralının kendisinden kaynaklanır: 30 sn'lik
+**Tepki süresi.** Yoğunluğun başlamasından planın değişmesine kadar geçen süre 160–450 sn'dir (Bölüm 5.3). Bu sürenin bir
+kısmı sistem gecikmesinden (uçtan uca medyan 11,5 sn gerçek zaman ≈ 57 simülasyon sn), büyük kısmı karar kuralının kendisinden kaynaklanır: 30 sn'lik
 pencereler, art arda 3 pencere şartı ve komutun döngü sonunda uygulanması. Bu tercih bilinçlidir; daha kısa pencere ya da
 daha düşük N tepkiyi hızlandırır, ancak kısa süreli dalgalanmalarda gereksiz plan değişikliğini artırır. Nitekim normal
 senaryoda bile seed'e göre 2–10 komut üretilmiş, main-surge seed 22'de en sık plan değişikliği (14 komut) yapılan koşu
