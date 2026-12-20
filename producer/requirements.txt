@@ -2,4 +2,4 @@
 traci==1.28.0
 sumolib==1.28.0
 pyyaml
-confluent-kafka
+confluent-kafka==2.16.2

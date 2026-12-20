@@ -22,7 +22,17 @@
 
 ## Özet
 
-- 150–200 kelime: problem, yöntem (SUMO → Kafka → Spark → karar servisi → SUMO), ana sonuç (sabit / adaptif % değişim), gecikme.
+Bu çalışmada, sabit zamanlı sinyal planlarının kısa süreli talep değişimlerine uyum sağlayamaması sorununa yönelik,
+makine öğrenmesi kullanmayan eşik tabanlı bir adaptif trafik sinyal kontrol sistemi geliştirilmiştir. İnegöl'de (Bursa)
+ardışık üç sinyalize kavşaktan oluşan bir koridor OpenStreetMap verisinden SUMO ağına dönüştürülmüştür. Sistemde SUMO'dan
+TraCI ile okunan dedektör verisi Kafka'ya aktarılır, Spark Structured Streaming ile 30 sn'lik pencerelerde kuyruk, bekleme,
+hız ve doluluk göstergeleri hesaplanır ve her kavşak için düşük / orta / yüksek yoğunluk düzeyi belirlenir. Ayrı bir karar
+servisi, ardışık pencere, histerezis ve minimum kontrol aralığı kurallarıyla alternatif sinyal planlarından birini seçer;
+komut simülasyonda sinyal döngüsü sonunda uygulanır. Sonuçlar ClickHouse'ta saklanır ve Grafana'da izlenir. Normal trafik,
+ana aks ani talep artışı ve yan yol katılımı senaryoları, sabit ve adaptif kontrolle üçer seed ile toplam 18 koşuda
+karşılaştırılmıştır. Adaptif kontrol yoğun senaryolarda toplam gecikmeyi %18,1 ve %21,6, ortalama beklemeyi %15,5 ve %25,8
+azaltmış; normal trafikte fark %2'nin altında kalmıştır. Analiz katmanı gecikmesi yaklaşık 2,5 sn, ölçümden kararın
+uygulanmasına kadar geçen uçtan uca gecikmenin medyanı 11,5 sn'dir; 712.602 kaydın hiçbiri kaybolmamıştır.
 
 ## 1. Problem tanımı ve amaç
 
@@ -52,7 +62,7 @@ Projenin hedefleri şunlardır:
 
 Çalışma alanı, İnegöl (Bursa) şehir merkezinde Nuri Doğrul Caddesi – Ankara Caddesi koridorudur. Koridor, aynı doğu–batı
 aks üzerinde ardışık sıralanan üç sinyalize kavşaktan oluşur (Tablo 2.1). Kavşaklar arası mesafe 250–380 m'dir; bu kadar
-yakın kavşaklarda bir kavşakta oluşan kuyruk komşu kavşağın yaklaşımına kadar uzanabilir. Bu yapı, proje dokümanındaki
+yakın kavşaklarda bir kavşakta oluşan kuyruk komşu kavşağın yaklaşımına kadar uzanabilir. Bu yapı, proje dokümanındaki [1]
 "trafik akışı açısından birbirini etkileyen en az üç bağlantılı sinyalize kavşak" şartını karşılar.
 
 **Tablo 2.1.** Kavşaklar (batıdan doğuya)
@@ -67,7 +77,7 @@ Kavşaklar arası yaklaşık mesafe J1 → J2 ≈ 380 m, J2 → J3 ≈ 250 m'dir
 doğu 29.5197, kuzey 40.0823) yaklaşık 1 km × 520 m'dir; yoğun senaryolarda kuyrukların ağ dışına taşmaması için her
 kavşağın dış kollarında en az ~200 m pay bırakılmıştır.
 
-Harita verisi OpenStreetMap'ten (© OpenStreetMap katkıda bulunanlar, ODbL) 29.11.2026 tarihinde indirilmiş ve
+Harita verisi OpenStreetMap'ten [11] (© OpenStreetMap katkıda bulunanlar, ODbL) 29.11.2026 tarihinde indirilmiş ve
 `sim/network/inegol.osm` olarak depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik talebi sentetik ve
 tekrarlanabilir biçimde üretilmiştir (Bölüm 3.3). Kavşakların SUMO trafik ışığı kimlikleri ve dedektörleri
 `config/network.yaml` dosyasında, konum ayrıntıları `docs/location.md` dosyasında yer alır.
@@ -80,7 +90,7 @@ taşıyan bir bağlantı kavşağı işlevi görür.
 
 ### 3.1 Yol ağı
 
-OSM verisi SUMO `netconvert` (1.28.0) ile simülasyon ağına dönüştürülmüştür. Tüm dönüştürme ayarları
+OSM verisi SUMO [2], [6] `netconvert` (1.28.0) ile simülasyon ağına dönüştürülmüştür. Tüm dönüştürme ayarları
 `sim/network/inegol.netccfg` dosyasında saklanır; başlıcaları sinyalize kavşakların OSM ışık noktalarından tahmin
 edilmesi (`--tls.guess-signals`), bölünmüş yollardaki parçalı kavşak ve ışıkların birleştirilmesi (`--tls.join`,
 `--junctions.join`), yaya geçidi gibi basit ışıkların atılması (`--tls.discard-simple`) ve gereksiz geometrinin
@@ -102,7 +112,7 @@ Bu ayrım hem ana aks / yan yol doluluğunun ayrı hesaplanmasında hem de alter
 ### 3.3 Sinyal planları
 
 **Sabit zamanlı plan (baseline).** SUMO'nun `tlsCycleAdaptation.py` aracıyla, normal senaryonun (seed 11) trafiğine göre
-Webster yöntemiyle hesaplanmıştır. İlk hesapta bazı fazlar 4 sn gibi gerçekçi olmayan yeşil süreler aldığı için en az yeşil
+Webster yöntemiyle [3] hesaplanmıştır. İlk hesapta bazı fazlar 4 sn gibi gerçekçi olmayan yeşil süreler aldığı için en az yeşil
 süre 10 sn, döngü 60–120 sn aralığıyla sınırlandırılmıştır. Ortaya çıkan döngüler J1 için 61 sn, J2 için 70 sn, J3 için 85 sn'dir.
 
 **Alternatif planlar.** Sabit plandaki her yeşil faz, yeşil verdiği bağlantıların hangi yaklaşımdan geldiğine göre ana aks
@@ -168,7 +178,7 @@ gösterir; pencere süresi ya da ardışık pencere sayısı döngüye göre se�
 ## 4. Yazılım mimarisi ve veri akışı
 
 Sistem, birbirinden bağımsız servislerden oluşan ve Docker Compose ile tek komutla (`docker compose up -d`) başlatılan
-bir akış mimarisidir (Şekil 4.1). Servisler birbirleriyle yalnızca Apache Kafka üzerinden haberleşir; her servisin
+bir akış mimarisidir (Şekil 4.1). Servisler birbirleriyle yalnızca Apache Kafka [4], [7] üzerinden haberleşir; her servisin
 yapılandırması `config/` klasöründeki YAML dosyalarından ve `.env` dosyasından okunur, kod içinde sabit değer yoktur.
 Mesaj biçimleri, topic adları ve tablo şemaları ekip tarafından ortak bir arayüz sözleşmesinde (`docs/contracts.md`)
 sabitlenmiş ve her değişiklik sürüm numarasıyla kayda geçirilmiştir.
@@ -183,7 +193,7 @@ sabitlenmiş ve her değişiklik sürüm numarasıyla kayda geçirilmiştir.
 |---|---|---|
 | Simülasyon ve sim runner | SUMO 1.28 + TraCI (Python) | Simülasyonu yürütür, dedektör ölçümlerini Kafka'ya yazar, gelen plan komutlarını SUMO'da uygular |
 | Mesajlaşma | Apache Kafka 3.9 (KRaft) | Beş topic üzerinden servisler arası veri akışı |
-| Analiz katmanı | Spark Structured Streaming 3.5 | Kavşak bazında pencere göstergeleri ve yoğunluk düzeyi |
+| Analiz katmanı | Spark Structured Streaming 3.5 [5], [8] | Kavşak bazında pencere göstergeleri ve yoğunluk düzeyi |
 | Kontrol katmanı | Python karar servisi | Eşik kuralları ile plan seçimi |
 | Depolama | ClickHouse 25.8 | Ham ölçümler, pencere metrikleri, kararlar, gecikme ve süreklilik görünümleri |
 | Görselleştirme | Grafana 12.2 | Gerçek zamanlı izleme paneli |
@@ -547,11 +557,34 @@ kaybolmamış ve hiçbir pencere eksik kalmamıştır.
 
 ## 8. Tartışma
 
-- Sınırlılıklar: J2'de yan yol planı yok; döngü sonunda uygulama gecikmesi (uçtan uca ~9 sn'nin çoğu); yön değişiminde önce
-  sabit plana dönüş (contracts Bölüm 9); side-inflow'da yoğun plana tekrar giriş; ortalama doluluğun boş yaklaşımlarla düşmesi
-  (`max_approach_occupancy_pct`).
-- Gecikmenin etkisi: pencere + watermark + döngü sonu; `SIM_SPEED` ve donanımın gecikmeye etkisi.
-- Gelecek çalışma: yön değişimi kuralı, kavşaklar arası koordinasyon (yeşil dalga), öğrenen kontrol (MARL eki).
+**Bulguların değerlendirmesi.** Eşik tabanlı adaptif kontrol, yalnızca sabit planın gerçekten sıkıştığı durumlarda fayda
+sağlamıştır: kazanç, sabit planda beklemenin yüksek olduğu koşularda %30'u aşmış, ek akışın sabit planı zorlamadığı koşularda
+sıfıra yakın kalmıştır (Tablo 7.2). Normal trafikte kayda değer bir kayıp olmaması, kuralların gereksiz müdahaleyi büyük ölçüde
+önlediğini gösterir. Throughput'un değişmemesi, talebin ağ kapasitesinin altında kalmasının doğal sonucudur; kontrol araçların
+ne kadar sürede geçtiğini değiştirmiştir. Adaptif kontrol kuyruğu ortadan kaldırmamış, yaklaşımlar arasında yeniden dağıtmıştır:
+main-surge'de J1'in yan yolları daha uzun beklerken ana aks boyunca toplam gecikme azalmıştır (Şekil 7.3).
+
+**Tepki süresi.** Yoğunluğun başlamasından planın değişmesine kadar geçen süre 160–450 sn'dir (Bölüm 5.3). Bu sürenin bir
+kısmı sistem gecikmesinden (uçtan uca medyan 11,5 sn gerçek zaman ≈ 57 simülasyon sn), büyük kısmı karar kuralının kendisinden kaynaklanır: 30 sn'lik
+pencereler, art arda 3 pencere şartı ve komutun döngü sonunda uygulanması. Bu tercih bilinçlidir; daha kısa pencere ya da
+daha düşük N tepkiyi hızlandırır, ancak kısa süreli dalgalanmalarda gereksiz plan değişikliğini artırır. Nitekim normal
+senaryoda bile seed'e göre 2–10 komut üretilmiş, main-surge seed 22'de en sık plan değişikliği (14 komut) yapılan koşu
+sabit plandan %7,4 kötü sonuç vermiştir. Sık geçişlerde her değişiklik döngü sonunu beklediği için plan talebin gerisinde
+kalmaktadır. İkinci ağda görülen pencere–döngü hizalanması (Bölüm 3.5) da pencere süresinin sinyal döngüsünden bağımsız
+seçilmesinin bir sınırlılığıdır.
+
+**Sınırlılıklar.**
+- J2'de yan yol fazı olmadığı için tek alternatif ana aks planıdır.
+- Kavşak yoğun plandayken baskın yön değişirse doğrudan diğer alternatife geçilmez, önce sabit plana dönülür.
+- Doluluk ortalaması boş yaklaşımlar nedeniyle düşük kalır; tek bir yaklaşımdaki yoğunluğu gösteren en dolu yaklaşım
+  göstergesi (`max_approach_occupancy_pct`) hesaplanmakta ancak kararlarda henüz kullanılmamaktadır.
+- Kavşaklar birbirinden bağımsız kontrol edilir; ardışık kavşaklar arasında koordinasyon (yeşil dalga) yoktur.
+- Talep sentetiktir ve gerçek sayım verisiyle doğrulanmamıştır; deneyler tek bir bilgisayarda `SIM_SPEED` = 5 ile
+  yapılmıştır. Daha yavaş bir donanımda ya da daha yüksek simülasyon hızında sistem gecikmesi artabilir (Bölüm 4.5).
+
+**Gelecek çalışmalar.** Pencere süresinin ve ardışık pencere sayısının kavşağın döngü süresine göre seçilmesi, yoğun planlar
+arasında doğrudan yön değişimi kuralı, en dolu yaklaşım göstergesinin karar kurallarına katılması, kavşaklar arası
+koordinasyon ve öğrenen kontrol yöntemleriyle karşılaştırma bu çalışmanın doğal devamıdır.
 
 ## 9. Kullanılan harita, veri kaynağı ve üçüncü taraf kütüphaneler
 
@@ -571,13 +604,13 @@ depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik t
 | ClickHouse | 25.8 | Zaman serisi depolama, Kafka Engine ile veri alımı |
 | Grafana + grafana-clickhouse-datasource | 12.2.0 | Gerçek zamanlı izleme paneli |
 | Python | 3.11 (servisler), 3.10+ (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
-| confluent-kafka | — | Sim runner ve karar servisi Kafka istemcisi |
+| confluent-kafka | 2.16.2 | Sim runner ve karar servisi Kafka istemcisi |
 | kafka-python | 2.0.2 | Spark ilerleme bilgisinin (`spark.progress`) Kafka'ya yazılması |
 | PyYAML | 6.0.2 | Yapılandırma dosyalarının okunması |
-| matplotlib | 3.11 | Sonuç grafikleri (`experiments/analyze.py`) |
+| matplotlib | 3.11.2 | Sonuç grafikleri (`experiments/analyze.py`) |
 | Docker Desktop / Docker Compose | — | Tüm servislerin tek komutla çalıştırılması |
 
-Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
+Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
 `GRAFANA_IMAGE`).
 
 ## Ek A. MARL karşılaştırması (ek puan)
@@ -587,4 +620,16 @@ Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAG
 
 ## Kaynakça
 
-- Proje dokümanı, SUMO / Kafka / Spark / ClickHouse belgeleri, kullanılan makaleler.
+1. Yazılım Geliştirme – I Dersi, 2. Proje Dosyası: Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi, 2026.
+2. P. A. Lopez, M. Behrisch, L. Bieker-Walz, J. Erdmann, Y.-P. Flötteröd, R. Hilbrich, L. Lücken, J. Rummel, P. Wagner,
+   E. Wießner, "Microscopic Traffic Simulation using SUMO," *IEEE Intelligent Transportation Systems Conference (ITSC)*, 2018.
+3. F. V. Webster, "Traffic Signal Settings," *Road Research Technical Paper No. 39*, Road Research Laboratory, Londra, 1958.
+4. J. Kreps, N. Narkhede, J. Rao, "Kafka: a Distributed Messaging System for Log Processing," *NetDB Workshop*, 2011.
+5. M. Armbrust ve diğ., "Structured Streaming: A Declarative API for Real-Time Applications in Apache Spark,"
+   *ACM SIGMOD*, 2018.
+6. SUMO belgeleri: https://sumo.dlr.de/docs/
+7. Apache Kafka belgeleri: https://kafka.apache.org/documentation/
+8. Apache Spark Structured Streaming programlama kılavuzu: https://spark.apache.org/docs/3.5.5/structured-streaming-programming-guide.html
+9. ClickHouse belgeleri: https://clickhouse.com/docs
+10. Grafana belgeleri: https://grafana.com/docs/grafana/latest/
+11. OpenStreetMap katkıda bulunanlar, OpenStreetMap, https://www.openstreetmap.org (ODbL)
