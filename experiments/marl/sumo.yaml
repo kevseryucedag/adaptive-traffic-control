@@ -9,6 +9,8 @@ env_args:
   route_file: null
   num_seconds: 3600          # simülasyon süresi (sn)
   delta_time: 5              # ajanlar kaç saniyede bir karar verir
+  yellow_time: 4             # sari sure (Webster planiyla ayni)
+  min_green: 10              # en az yesil (Webster planiyla ayni)
   sumo_seed: 11
   additional_sumo_cmd: null  # ör. tripinfo çıktısı için
 
