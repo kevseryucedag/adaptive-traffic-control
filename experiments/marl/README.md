@@ -10,12 +10,18 @@ düzeni. Ana sistemden (Kafka, Spark, karar servisi) bağımsızdır; SUMO'yu do
 - `marl_env.py`: sumo-rl ortamını EPyMARL'ın `gymma` arayüzüne bağlar (`marl_env:SumoMA-v0`).
 - `sumo.yaml`: EPyMARL ortam ayarları (ağ, rota, süre, seed, test ve kayıt aralıkları).
 
-## Kurulum (WSL Ubuntu, SUMO 1.28 kurulu, `SUMO_HOME` tanımlı)
+## Kurulum (WSL Ubuntu 26.04)
 
 Sistem Python'u 3.14 olabilir; EPyMARL için ayrı bir Python 3.11 ortamı kullanılır. Klasör Linux tarafında olmalıdır
 (`/mnt/c` altında eğitim yavaşlar).
 
 ```bash
+# 0. SUMO 1.28 (SUMO'nun resmi PPA'sından; ana sistemle aynı sürüm)
+sudo add-apt-repository -y ppa:sumo/stable
+sudo apt update && sudo apt install -y sumo sumo-tools
+echo 'export SUMO_HOME=/usr/share/sumo' >> ~/.bashrc && source ~/.bashrc
+sumo --version | head -1        # Eclipse SUMO sumo 1.28.0
+
 # 1. uv ve Python 3.11 ortamı
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
@@ -43,7 +49,8 @@ sed -i 's/^from \.smaclite_wrapper import SMACliteWrapper$/try:\n    from .smacl
 #    train_iters ayarıyla bölüm başına birden çok öğrenme adımı (sumo.yaml'da train_iters)
 sed -i 's/^        if buffer.can_sample(args.batch_size):$/        for _ in range(getattr(args, "train_iters", 1) if buffer.can_sample(args.batch_size) else 0):  # bolum basina egitim adimi/' epymarl/src/run.py
 
-# 7. Bu klasördeki dosyalar (REPO: reponun WSL'deki yolu)
+# 7. Bu klasördeki dosyalar. REPO: reponun WSL'deki yolu, kendi klonunuzun yolunu yazın
+#    (Windows'taki C:\dev\adaptive-traffic-control → WSL'de /mnt/c/dev/adaptive-traffic-control)
 REPO=/mnt/c/dev/adaptive-traffic-control
 cp $REPO/experiments/marl/marl_env.py ~/marl/
 cp $REPO/experiments/marl/sumo.yaml ~/marl/epymarl/src/config/envs/
@@ -77,7 +84,7 @@ QMIX ve MADDPG bu ayarlarla çalıştırılmıştır (her biri ~2,5 dk).
 
 ```bash
 # Ağ ve rotalar (bir kez; /mnt/c'den her bölümde okumak yavaş olduğu için Linux tarafına kopyalanır)
-R=/mnt/c/dev/adaptive-traffic-control/sim
+R=$REPO/sim                      # REPO: Kurulum 7. adım
 for sc in normal main-surge side-inflow; do
   mkdir -p ~/marl/inegol/$sc && cp $R/scenarios/$sc/${sc}_seed*.rou.xml ~/marl/inegol/$sc/
   cp $R/scenarios/$sc/${sc}_seed*.flows.xml ~/marl/inegol/$sc/ 2>/dev/null
