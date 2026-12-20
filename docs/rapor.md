@@ -335,7 +335,7 @@ gecikmeyi azaltmaktadır.
 | Kayıp mesaj oranı (%) | 0 | 0 |
 | Eksik pencere oranı (%) | 0 | 0 |
 
-Analiz katmanı gecikmesi (t1 − t0) tüm koşularda 2–3 sn arasındadır (medyan 2,41 sn); bu, 2 sn'lik watermark ile
+Analiz katmanı gecikmesi (t1 − t0) tüm koşularda 2–3 sn arasındadır (medyan 18 koşuda 2,55 sn, adaptif koşularda 2,41 sn); bu, 2 sn'lik watermark ile
 mikro-batch süresinin toplamına karşılık gelir ve Bölüm 4.5'teki ölçümle uyumludur. Uçtan uca gecikme (t3 − t0)
 3–22 sn arasında dağılmaktadır (medyan 11,50 sn). Bu sürenin yaklaşık 2,5 sn'si analiz katmanına aittir;
 büyük kısmı ise komutun sinyal döngüsünün sonuna kadar bekletilmesinden kaynaklanır (Bölüm 4.2). Komut döngünün
@@ -350,7 +350,7 @@ kaybolmamış ve hiçbir pencere eksik kalmamıştır.
 
 ![Şekil 7.4](figures/latency_dist.png)
 
-**Şekil 7.4.** Gecikme dağılımları: Spark gecikmesi (pencere başına) ve uçtan uca gecikme (karar başına), tüm koşular
+**Şekil 7.4.** Gecikme dağılımları: Spark gecikmesi (pencere başına) ve uçtan uca gecikme (karar başına), adaptif koşular
 
 ## 8. Tartışma
 
