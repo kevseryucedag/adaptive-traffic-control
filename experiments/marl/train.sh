@@ -37,8 +37,10 @@ test_interval=20000 test_nepisode=1 log_interval=10000 runner_log_interval=10000
 # (buffer_size = batch_size = batch_size_run). Bölüm başına öğrenme adımı 1'dir; MAPPO her güncellemede kendi içinde
 # 4 tur (epochs) yapar. batch_size_run 4 (varsayılan 10): 4 çekirdek / ~7 GB bellekte 4 SUMO aynı anda.
 #   t_max aynı (150000): ~210 bölüm → ~52 güncelleme × 4 tur
+#   save_model_interval 37440 = 13 tur × 2880 adım: eğitim 53 turda (152640 adım) biter; kayıtlar 1, 14, 27, 40 ve
+#   53. turda olur, son model kaydedilir (50000 ile son kayıt 106560. adımda kalıyordu)
 HP_MAPPO="t_max=$T_MAX runner=parallel batch_size_run=4 buffer_size=4 batch_size=4 train_iters=1 save_model=True \
-save_model_interval=50000 test_interval=20000 test_nepisode=4 log_interval=10000 runner_log_interval=10000 \
+save_model_interval=37440 test_interval=20000 test_nepisode=4 log_interval=10000 runner_log_interval=10000 \
 learner_log_interval=10000"
 
 mkdir -p "$LOGS"
