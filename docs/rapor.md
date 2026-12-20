@@ -258,9 +258,77 @@ kötü Spark gecikmesi 2,70 sn (13,5 simülasyon saniyesi) ölçülmüştür.
 
 ## 5. Eşik mantığı
 
-- Düzeyler (low/medium/high): doluluk, kuyruk, bekleme eşikleri; `combine: max` (`config/thresholds.yaml` → `levels`).
-- Karar kuralları: N ardışık pencere, düzeye göre hysteresis, minimum kontrol aralığı, yön → plan eşlemesi (contracts Bölüm 9).
-- Kalibrasyon: giriş `high` → `medium` gerekçesi ve ölçümleri (contracts Bölüm 9, v1.7).
+Eşik mantığı iki aşamalıdır: Spark her kavşak için 30 sn'lik pencerelerde bir **yoğunluk düzeyi** hesaplar, karar servisi
+ise bu düzeylerin zaman içindeki seyrine bakarak **plan değişikliğine** karar verir. Analiz (Spark) ve kontrol (karar
+servisi) ayrı servislerdir; tüm eşikler ve kurallar `config/thresholds.yaml` dosyasından okunur.
+
+### 5.1 Yoğunluk düzeyleri
+
+Her pencere için üç gösterge hesaplanır ve her biri iki eşikle düşük / orta / yüksek düzeye ayrılır (Tablo 5.1). Kavşağın
+düzeyi, üç göstergenin en yüksek düzeyidir (`combine: max`); böylece tek bir göstergedeki belirgin artış yoğunluğu
+yakalamaya yeter.
+
+**Tablo 5.1.** Düzey eşikleri (`config/thresholds.yaml` → `levels`)
+
+| Gösterge | Hesaplama (30 sn pencere) | Orta (medium) | Yüksek (high) |
+|---|---|---|---|
+| Doluluk (%) | Kavşağın dedektörlerinin ortalama doluluğu | ≥ 30 | ≥ 60 |
+| Kuyruk (araç) | Her saniyede kavşaktaki duran araç toplamı, pencere ortalaması | ≥ 5 | ≥ 15 |
+| Bekleme (sn) | Dedektörlerdeki araçların araç ağırlıklı ortalama bekleme süresi | ≥ 20 | ≥ 45 |
+
+Pencereler olay zamanına (simülasyon saati) göre oluşturulur ve 2 sn'lik watermark ile kapatılır (Bölüm 4.5). Ayrıca
+ana aks ve yan yol doluluğu ayrı ayrı hesaplanır; bunlar düzeyi değil, seçilecek planın yönünü belirler.
+
+### 5.2 Karar kuralları
+
+Karar servisi her kavşağı ayrı izler ve şu kuralları uygular (Tablo 5.2):
+
+1. **Ardışık pencere şartı:** Kavşak sabit plandayken düzey **art arda 3 pencere** (90 sn) `medium` veya üstündeyse yoğun
+   plana geçilir. Tek bir yoğun pencere (ör. bir döngüde birikip boşalan kuyruk) plan değiştirmez.
+2. **Yön → plan:** Yan yol doluluğu ana aks doluluğundan büyükse `side-priority`, değilse `main-long-green` seçilir.
+   Kavşakta seçilen plan yoksa (J2'de yan yol planı) ana aks planı kullanılır.
+3. **Histerezis:** Yoğun plandan çıkış için farklı ve daha düşük bir düzey kullanılır: düzey **art arda 2 pencere** `low`
+   olunca sabit plana dönülür. Giriş ve çıkış düzeyleri farklı olduğundan, düzey eşiğin çevresinde gidip geldiğinde plan
+   sürekli değişmez (titreşim önlenir).
+4. **Minimum kontrol aralığı:** Aynı kavşakta iki plan değişikliği arasında en az 90 simülasyon saniyesi olmalıdır.
+5. **Ardışıklık:** Pencereler art arda gelmezse (eksik pencere) sayaçlar sıfırlanır.
+
+**Tablo 5.2.** Karar kuralları (`config/thresholds.yaml` → `control`)
+
+| Kural | Değer |
+|---|---|
+| Yoğun plana giriş | Düzey 3 ardışık pencere `medium` veya üstü |
+| Sabit plana dönüş | Düzey 2 ardışık pencere `low` |
+| İki plan değişikliği arası en az süre | 90 sn (simülasyon) |
+| Yön → plan | ana aks → `main-long-green`, yan yol → `side-priority` |
+
+Karar servisi kararını `signal.commands` topic'ine yazar; sim runner komutu hemen değil, kavşağın o anki döngüsü bitince
+(faz 0'a dönüşte) uygular. Böylece bir fazın ortasında plan değiştirilmez ve sürücüler için tutarsız bir sinyal dizisi
+oluşmaz. Uygulama sonucu `signal.applied` topic'ine yazılır; aynı kavşak için bekleyen bir komut varken yenisi gelirse
+eskisi iptal edilmiş olarak raporlanır. Karar servisi yalnızca adaptif koşulara komut üretir; sabit koşularda plan hiç
+değişmez.
+
+### 5.3 Kalibrasyon
+
+İlk tasarımda histerezis doluluk eşikleriyle (giriş %60, çıkış %45) tanımlanmıştı. Ancak koşularda ortalama doluluk hiçbir
+kavşakta %20'yi geçmemiş, yüksek düzey yalnızca kuyruk eşiğinden gelmiştir. Doluluk ortalaması, boş yaklaşımlar yüzünden
+tek bir yaklaşımdaki yoğunluğu gizlemektedir. Bu nedenle histerezis, üç göstergeyi birleştiren düzey üzerinden
+tanımlanmıştır.
+
+İkinci adımda giriş düzeyi `high` iken yoğunluk anında `high` ve `medium` pencereler art arda gelmiş; ana aks yoğunluğunda
+ilk karar ancak 1740. sn'de çıkmış, yan yol yoğunluğunda ise hiç karar çıkmamıştır. Giriş düzeyi `medium` (ve üstü)
+yapılınca normal senaryoda hiçbir plan değişikliği olmamış (titreşim yok), yoğun senaryolarda ise kararlar yoğunluğun
+başlamasından (1200. sn) kısa süre sonra verilmiştir (Tablo 5.3).
+
+**Tablo 5.3.** Kalibrasyon koşuları (seed 11, adaptif, 2700 sn; giriş düzeyi `medium`)
+
+| Senaryo | Kararlar (uygulama anı, sim sn) | Ort. bekleme (önceki: giriş `high`) |
+|---|---|---|
+| normal | yok | 33,6 sn |
+| main-surge | J3 → main-long-green 1361, J1 → main-long-green 1648; J3 → fixed 2418, J1 → fixed 2598 | 134,2 sn (164,2) |
+| side-inflow | J1 → side-priority 1404, → fixed 1750, → side-priority 1934, → fixed 2280 | 36,2 sn (59,7) |
+
+Nihai sonuçlar 3 seed ve SUMO yolculuk çıktıları (tripinfo) üzerinden Bölüm 7'de verilmiştir.
 
 ## 6. Deneysel tasarım
 
