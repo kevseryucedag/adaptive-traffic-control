@@ -19,3 +19,6 @@ log_interval: 10000
 runner_log_interval: 10000
 learner_log_interval: 10000
 t_max: 200000
+
+# bolum basina ogrenme adimi (EPyMARL varsayilani 1; 720 adimlik bolumlerde cok az ogrenme adimi olur)
+train_iters: 10

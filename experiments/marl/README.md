@@ -39,7 +39,11 @@ uv pip install sumo-rl "pettingzoo==1.24.3" "traci==1.28.0" "sumolib==1.28.0"
 # 5. EPyMARL smaclite'ı her zaman içe aktarıyor; kurulu değilse atlanması için tek satır düzeltme
 sed -i 's/^from \.smaclite_wrapper import SMACliteWrapper$/try:\n    from .smaclite_wrapper import SMACliteWrapper\nexcept ImportError:  # smaclite kurulu degil, kullanmiyoruz\n    SMACliteWrapper = None/' epymarl/src/envs/__init__.py
 
-# 6. Bu klasördeki dosyalar (REPO: reponun WSL'deki yolu)
+# 6. EPyMARL bölüm başına tek öğrenme adımı atar; 720 adımlık bölümlerde bu çok az kalır.
+#    train_iters ayarıyla bölüm başına birden çok öğrenme adımı (sumo.yaml'da train_iters)
+sed -i 's/^        if buffer.can_sample(args.batch_size):$/        for _ in range(getattr(args, "train_iters", 1) if buffer.can_sample(args.batch_size) else 0):  # bolum basina egitim adimi/' epymarl/src/run.py
+
+# 7. Bu klasördeki dosyalar (REPO: reponun WSL'deki yolu)
 REPO=/mnt/c/dev/adaptive-traffic-control
 cp $REPO/experiments/marl/marl_env.py ~/marl/
 cp $REPO/experiments/marl/sumo.yaml ~/marl/epymarl/src/config/envs/
@@ -68,6 +72,27 @@ PYTHONPATH=$HOME/marl python src/main.py --config=qmix --env-config=sumo with \
 
 Beklenen: `Recent Stats` satırlarında `return_mean`, `test_return_mean` ve sonda `Finished Training`.
 QMIX ve MADDPG bu ayarlarla çalıştırılmıştır (her biri ~2,5 dk).
+
+## Eğitim (İnegöl ağı)
+
+```bash
+# Ağ ve rotalar (bir kez; /mnt/c'den her bölümde okumak yavaş olduğu için Linux tarafına kopyalanır)
+R=/mnt/c/dev/adaptive-traffic-control/sim
+for sc in normal main-surge side-inflow; do
+  mkdir -p ~/marl/inegol/$sc && cp $R/scenarios/$sc/${sc}_seed*.rou.xml ~/marl/inegol/$sc/
+  cp $R/scenarios/$sc/${sc}_seed*.flows.xml ~/marl/inegol/$sc/ 2>/dev/null
+done
+cp $R/network/inegol.net.xml ~/marl/inegol/
+
+# QMIX + MADDPG × 3 senaryo = 6 koşu aynı anda, arka planda (~3–3,5 saat); MAPPO için: train.sh mappo
+mkdir -p ~/marl/logs
+nohup bash $REPO/experiments/marl/train.sh > ~/marl/logs/train.log 2>&1 &
+tail -f ~/marl/logs/<alg>_<senaryo>.log      # ilerleme (t_env, return_mean, test_return_mean)
+```
+
+Hiperparametreler ve gerekçeleri `train.sh` içindedir. Önemli olan: EPyMARL bölüm başına tek öğrenme adımı atar; 720 adımlık
+bölümlerle 150k adımda yalnızca ~210 öğrenme adımı olurdu. `train_iters=5` ve `batch_size=16` ile ~1050 öğrenme adımı
+yapılır; bölüm süresi ~25 sn'den ~45 sn'ye çıkar (MADDPG ile ölçüldü).
 
 ## Notlar
 
