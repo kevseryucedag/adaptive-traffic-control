@@ -26,8 +26,27 @@
 
 ## 1. Problem tanımı ve amaç
 
-- Sabit zamanlı sinyallerin değişen talebe uyum sağlayamaması; adaptif kontrolün amacı.
-- Projenin hedefi: gerçek bir koridorda gerçek zamanlı veri akışıyla eşik tabanlı adaptif kontrol ve sabit zamanlı kontrolle karşılaştırma.
+Kentsel trafik sinyallerinin büyük çoğunluğu sabit zamanlı planlarla çalışır: her fazın yeşil süresi, belirli bir talep
+düzeyi için önceden hesaplanır ve gün boyunca değişmez. Talep plana uygun olduğu sürece bu yöntem yeterlidir; ancak bir
+kolda kısa süreli ani artış (ör. ana aksta akşam çıkışı) ya da bir yan yoldan beklenmedik yoğun katılım olduğunda sabit
+plan buna tepki veremez. Yoğun kolda kuyruk büyür, araçlar birden çok döngü bekler; aynı anda boş kollara gereksiz yeşil
+süre verilmeye devam eder. Kuyruk, ardışık kavşaklarda komşu kavşağa taşarak etkisini koridor boyunca yayabilir.
+
+Adaptif kontrolün amacı, sinyal planını ölçülen trafik durumuna göre değiştirmektir. Bu projede bu amaç, makine öğrenmesi
+ya da pekiştirmeli öğrenme kullanılmadan, açıklanabilir **eşik tabanlı** kurallarla gerçekleştirilmiştir: kavşaklardaki
+dedektörlerden gelen ölçümler gerçek zamanlı olarak işlenir, her kavşağın yoğunluk düzeyi belirlenir ve yoğunluk kalıcı
+hale geldiğinde kavşağa önceden hazırlanmış alternatif planlardan uygun olanı uygulanır.
+
+Projenin hedefleri şunlardır:
+
+1. Gerçek bir kentsel koridorun (İnegöl, Bursa; Bölüm 2) OpenStreetMap verisinden SUMO simülasyon ağını oluşturmak.
+2. Simülasyondan gelen dedektör verisini büyük veri bileşenleriyle (Kafka, Spark Structured Streaming, ClickHouse)
+   gerçek zamanlı ve pencere tabanlı olarak işlemek (Bölüm 4).
+3. Yoğunluk düzeylerine göre karar veren eşik tabanlı bir kontrol servisi geliştirmek ve kararları simülasyonda
+   güvenli biçimde uygulamak (Bölüm 5).
+4. Aynı trafik talebi altında sabit zamanlı ve adaptif kontrolü bekleme, kuyruk, seyahat süresi, throughput, hız ve
+   duruş sayısı metrikleriyle karşılaştırmak; sistemin uçtan uca gecikmesini ölçmek (Bölüm 6, 7).
+5. Sistemi modüler kurmak: farklı bir yol ağıyla yalnızca yapılandırma dosyaları değiştirilerek çalışabilmesi (Bölüm 3.5).
 
 ## 2. Seçilen gerçek konum
 
