@@ -131,7 +131,7 @@ bash ~/marl/eval.sh mappo           # yalnızca mappo
 # Tablo: sabit ve eşik tabanlı kontrol experiments/results/run_metrics.csv'den (analyze.py) eklenir
 python $REPO/experiments/marl/eval_summary.py --out ~/marl/eval --md $REPO/experiments/marl/results.md
 # Şekil A.1 (rapor): sabit/eşik/MAPPO/QMIX/MADDPG toplam gecikme ve bekleme grafiği
-python $REPO/experiments/marl/plot_comparison.py --run-metrics $REPO/experiments/results/run_metrics.csv \
+python $REPO/experiments/marl/plot_comparison.py --run-metrics $REPO/experiments/final_results/run_metrics.csv \
   --eval ~/marl/eval --fig $REPO/docs/figures/marl_comparison.png --md /tmp/comparison.md
 ```
 

@@ -225,5 +225,5 @@ __marimo__/
 # SUMO simülasyon çıktıları
 e2_output.xml
 sim/output/
-# Deney koşturucu sonuçları (deneme koşuları; nihai sonuçlar Hafta 4'te ayrıca eklenecek)
+# Deney koşturucu çıktıları (yerel); raporun nihai sonuçları experiments/final_results/ altında
 experiments/results/
