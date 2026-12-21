@@ -188,7 +188,8 @@ python experiments/analyze.py                 # 3600 sn'lik koşular
 
 Çıktılar `experiments/results/` altındadır: `summary.md` (senaryo bazında tablolar), `system.md` (gecikme, kayıt/sn,
 süreklilik), `run_metrics.csv` (koşu başına) ve `figures/` (çubuk grafikler, plan değişimleri işaretli kuyruk – zaman,
-gecikme dağılımı). Tek bir tripinfo dosyası için: `python experiments/tripinfo.py sim/output/<run_id>_tripinfo.xml --end 3600`
+gecikme dağılımı). Raporda kullanılan nihai sonuçlar (18 koşu) `experiments/final_results/` altındadır.
+Tek bir tripinfo dosyası için: `python experiments/tripinfo.py sim/output/<run_id>_tripinfo.xml --end 3600`
 
 **3. Canlı izleme:** Grafana http://localhost:3000 (kullanıcı/şifre `.env`) → **Dashboards → Adaptif Trafik →
 Adaptif Trafik – Canlı İzleme**. Üstteki **Koşu** listesinden koşu seçilir (en yenisi varsayılan). Grafikler gerçek
@@ -203,6 +204,17 @@ python -m unittest discover -s controller/tests -v
 
 > **Deney ortamı:** Koşuları dizüstü bilgisayar prizdeyken ve en yüksek güç modunda çalıştırın. Pille çalışırken
 > Spark batch süresi yaklaşık iki katına çıkar ve gecikme ölçümleri bozulur.
+
+## Ek: MARL karşılaştırması (ek puan)
+
+Eşik tabanlı kontrol, çok ajanlı pekiştirmeli öğrenme yöntemleri (MAPPO, QMIX, MADDPG) ile de karşılaştırılmıştır.
+Bu deney ana sistemden bağımsızdır (`experiments/marl/`): Kafka, Spark ve karar servisi kullanılmaz; SUMO doğrudan
+sumo-rl ile çalıştırılır ve algoritmalar EPyMARL ile eğitilir. Projenin kontrol yöntemi eşik tabanlı sistemdir; MARL
+yalnızca ek bir karşılaştırma koludur.
+
+- Kurulum (WSL Ubuntu, Python 3.11), eğitim ve değerlendirme: [`experiments/marl/README.md`](experiments/marl/README.md)
+- Sonuç tablosu: [`experiments/marl/results.md`](experiments/marl/results.md); rapor Ek A ve Şekil A.1
+  (`docs/figures/marl_comparison.png`)
 
 ## Hızlı doğrulama
 
@@ -229,7 +241,8 @@ controller/     Eşik tabanlı karar servisi ve birim testleri
 clickhouse/     Tablo şemaları, Kafka Engine ve görünümler (sql/), kurulum betiği (init.sh)
 grafana/        Datasource ve dashboard provisioning (make_dashboard.py)
 config/         topics.yaml, network.yaml, scenarios.yaml, thresholds.yaml (grid/: ikinci ağın ayarları)
-experiments/    Deney koşturucu, tripinfo ayrıştırıcı, analiz (results/: çıktılar, git'e girmez)
+experiments/    Deney koşturucu, tripinfo ayrıştırıcı, analiz (results/: yerel çıktılar, git'e girmez;
+                final_results/: raporun nihai sonuçları; marl/: ek puan MARL karşılaştırması)
 docs/           Rapor, mimari çizimi, arayüz sözleşmesi, konum
 ```
 
