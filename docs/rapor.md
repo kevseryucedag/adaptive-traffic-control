@@ -615,8 +615,32 @@ Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis i
 
 ## Ek A. MARL karşılaştırması (ek puan)
 
-- Ortam (sumo-rl / PettingZoo), gözlem, eylem, ödül; MAPPO (A), QMIX ve MADDPG (B).
-- Aynı ağ, rota ve seed'lerle değerlendirme; tablo: Sabit / Eşik tabanlı / MAPPO / QMIX / MADDPG.
+Eşik tabanlı kontrol, çok ajanlı pekiştirmeli öğrenme (MARL) yöntemleri MAPPO, QMIX ve MADDPG ile karşılaştırılmıştır.
+Bu deney ana sistemden bağımsızdır (`experiments/marl/`): Kafka, Spark ve karar servisi kullanılmaz, SUMO doğrudan
+sumo-rl [12] üzerinden çalıştırılır ve algoritmalar EPyMARL [13] çatısında eğitilir. Kurulum ve komutlar
+`experiments/marl/README.md` dosyasındadır.
+
+### A.1 Ortam ve ödül
+
+Ağ, rota dosyaları ve SUMO seed'leri ana deneylerle aynıdır (Bölüm 3, 6). Her trafik ışığı (J1, J2, J3) bir ajandır.
+
+- **Gözlem (kavşak başına):** aktif yeşil fazın one-hot gösterimi, en az yeşil sürenin dolup dolmadığı, gelen her şeridin
+  doluluğu ve duran araç oranı (sumo-rl'ün varsayılan gözlemi).
+- **Eylem:** her 5 sn'de bir sonraki yeşil fazın seçimi. Faz değişirse araya 4 sn sarı girer. Ajanlar fazı doğrudan seçer;
+  eşik tabanlı sistem ise hazır planlar arasında seçim yapar.
+- **Ödül:** gelen şeritlerdeki araçların birikmiş bekleme süresindeki azalma (sumo-rl `diff-waiting-time`); her ajanın
+  ödülü kendi kavşağından hesaplanır.
+
+Karşılaştırmanın adil olması için sumo-rl'ün varsayılanları ana deneylerin kurallarına eşitlenmiştir: sarı süre 4 sn
+(varsayılan 2), en az yeşil süre 10 sn (5), en çok yeşil süre 60 sn (50) ve takılan araçların 300 sn sonra ışınlanması
+(varsayılanda kapalı). Her senaryo için ayrı bir model, seed 11 rotalarıyla yaklaşık 150 bin adım (≈210 bölüm × 720 karar)
+eğitilmiştir. Değerlendirmede son kaydedilen model seed 11, 22 ve 33 ile birer bölüm çalıştırılmış ve metrikler ana
+deneylerdeki gibi SUMO tripinfo çıktısından hesaplanmıştır (Bölüm 6.3). Seed 11 modelin eğitim trafiğidir; 22 ve 33
+görmediği trafiktir.
+
+İki fark yorumlanırken dikkate alınmalıdır: (1) MARL ajanları gözlemi doğrudan simülasyondan anında alır, eşik tabanlı
+sistem ise gerçek zamanlı veri hattından geçen 30 sn'lik pencerelerle çalışır (Bölüm 4.5); (2) ajanlar her 5 sn'de faz
+seçerek daha ince bir kontrol yapar, eşik tabanlı sistem ise yalnızca üç hazır plan arasında geçiş yapar.
 
 ## Kaynakça
 
