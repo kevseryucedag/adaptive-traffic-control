@@ -615,8 +615,143 @@ Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis i
 
 ## Ek A. MARL karşılaştırması (ek puan)
 
-- Ortam (sumo-rl / PettingZoo), gözlem, eylem, ödül; MAPPO (A), QMIX ve MADDPG (B).
-- Aynı ağ, rota ve seed'lerle değerlendirme; tablo: Sabit / Eşik tabanlı / MAPPO / QMIX / MADDPG.
+Eşik tabanlı kontrol, çok ajanlı pekiştirmeli öğrenme (MARL) yöntemleri MAPPO, QMIX ve MADDPG ile karşılaştırılmıştır.
+Bu deney ana sistemden bağımsızdır (`experiments/marl/`): Kafka, Spark ve karar servisi kullanılmaz, SUMO doğrudan
+sumo-rl [12] üzerinden çalıştırılır ve algoritmalar EPyMARL [13] çatısında eğitilir. Kurulum ve komutlar
+`experiments/marl/README.md` dosyasındadır.
+
+### A.1 Ortam ve ödül
+
+Ağ, rota dosyaları ve SUMO seed'leri ana deneylerle aynıdır (Bölüm 3, 6). Her trafik ışığı (J1, J2, J3) bir ajandır.
+
+- **Gözlem (kavşak başına):** aktif yeşil fazın one-hot gösterimi, en az yeşil sürenin dolup dolmadığı, gelen her şeridin
+  doluluğu ve duran araç oranı (sumo-rl'ün varsayılan gözlemi).
+- **Eylem:** her 5 sn'de bir sonraki yeşil fazın seçimi. Faz değişirse araya 4 sn sarı girer. Ajanlar fazı doğrudan seçer;
+  eşik tabanlı sistem ise hazır planlar arasında seçim yapar.
+- **Ödül:** gelen şeritlerdeki araçların birikmiş bekleme süresindeki azalma (sumo-rl `diff-waiting-time`); her ajanın
+  ödülü kendi kavşağından hesaplanır.
+
+Karşılaştırmanın adil olması için sumo-rl'ün varsayılanları ana deneylerin kurallarına eşitlenmiştir: sarı süre 4 sn
+(varsayılan 2), en az yeşil süre 10 sn (5), en çok yeşil süre 60 sn (50) ve takılan araçların 300 sn sonra ışınlanması
+(varsayılanda kapalı). Her senaryo için ayrı bir model, seed 11 rotalarıyla yaklaşık 150 bin adım (≈210 bölüm × 720 karar)
+eğitilmiştir. Değerlendirmede son kaydedilen model seed 11, 22 ve 33 ile birer bölüm çalıştırılmış ve metrikler ana
+deneylerdeki gibi SUMO tripinfo çıktısından hesaplanmıştır (Bölüm 6.3). Seed 11 modelin eğitim trafiğidir; 22 ve 33
+görmediği trafiktir.
+
+İki fark yorumlanırken dikkate alınmalıdır: (1) MARL ajanları gözlemi doğrudan simülasyondan anında alır, eşik tabanlı
+sistem ise gerçek zamanlı veri hattından geçen 30 sn'lik pencerelerle çalışır (Bölüm 4.5); (2) ajanlar her 5 sn'de faz
+seçerek daha ince bir kontrol yapar, eşik tabanlı sistem ise yalnızca üç hazır plan arasında geçiş yapar.
+
+### A.2 Algoritmalar
+
+#### A.2.1 MAPPO
+
+MAPPO [16], tek ajanlı PPO algoritmasının çok ajanlı sürümüdür ve "merkezi eğitim, merkezi olmayan uygulama" yaklaşımını
+izler: her ajan yalnızca kendi gözlemiyle faz seçer (aktör), eğitim sırasında ise değer fonksiyonu (kritik) tüm ajanların
+ortak durumunu görür. Üç ajan aynı ağı paylaşır; hangi kavşak olduğu gözleme eklenen ajan kimliğiyle ayırt edilir. Ağ,
+128 gizli birimli tekrarlayan (GRU) bir ağdır. Politika güncellemesi kırpılmış PPO hedefiyle (0,2) sınırlanır; bu, tek bir
+güncellemenin politikayı fazla değiştirmesini önler.
+
+MAPPO on-policy bir yöntemdir: yalnızca güncel politikanın topladığı veriyle öğrenir ve veri güncellemeden sonra atılır. Bu
+nedenle her güncelleme aynı anda çalışan 4 bölümün verisiyle yapılmış ve her güncellemede veri üzerinden 4 tur geçilmiştir
+(Tablo A.1). Eğitim senaryo başına 53 güncelleme (152 640 adım) sürmüş ve 4 çekirdekli bir bilgisayarda yaklaşık 12 dk
+tamamlanmıştır. İlk eğitimde kayıt aralığı son güncellemeye denk gelmediği için son model kaydı 106 560. adımda kalmıştır;
+kayıt aralığı 13 güncellemeye (37 440 adım) ayarlanıp eğitim tekrarlanmış ve değerlendirmede son model kullanılmıştır.
+
+#### A.2.2 QMIX
+
+QMIX [14] bir değer ayrıştırma yöntemidir. Her ajan yalnızca kendi gözlemiyle her faz için bir Q değeri (o fazı seçmenin
+beklenen getirisi) hesaplar. Eğitim sırasında bir karıştırma ağı bu ajan değerlerini ortak bir Q değerinde birleştirir;
+karıştırma ağının ağırlıkları, ortak durumu girdi alan hiperağlar tarafından üretilir. Ağırlıkların negatif olmaması
+(monotonluk şartı) sayesinde her ajanın kendi Q değerini en büyükleyen faz ortak değeri de en büyükler; bu nedenle
+eğitilmiş modelde her kavşak yalnızca kendi gözlemiyle karar verebilir. QMIX off-policy bir yöntemdir: geçmiş bölümlerin
+saklandığı bir deneyim belleğinden öğrenir ve keşif için ε-açgözlü seçim kullanır (ε, ilk 50 000 adımda 1,0'dan 0,05'e
+iner). Ajan ağı 64 gizli birimli, tekrarlayan katmanı olmayan bir ağdır; karıştırma ağının gömme boyutu 32'dir.
+
+#### A.2.3 MADDPG
+
+MADDPG [15] bir aktör–eleştirmen yöntemidir. Her ajanın kendi gözlemine göre faz seçen bir aktör (politika) ağı ve eğitim
+sırasında tüm ajanların gözlem ve eylemlerini gören merkezi bir eleştirmeni vardır; eleştirmen yalnızca eğitimde
+kullanılır. QMIX gibi off-policy'dir ve deneyim belleğinden öğrenir. Ajan ağları 128 gizli birimli tekrarlayan (GRU)
+katman içerir.
+
+QMIX ve MADDPG'de EPyMARL her bölümden sonra yalnızca bir öğrenme adımı atar; 720 kararlık bölümlerle 150 000 adım
+yalnızca ~210 öğrenme adımı ederdi. Bu nedenle bölüm başına 5 öğrenme adımı atılmış (EPyMARL'da tek satırlık değişiklik,
+`experiments/marl/README.md`) ve toplam ~1 050 öğrenme adımı yapılmıştır. İki algoritmanın üç senaryosu (6 koşu) aynı
+anda, 14 iş parçacıklı bir dizüstü bilgisayarda yaklaşık 3 sa 50 dk'da eğitilmiştir.
+
+### A.3 Eğitim ayarları
+
+**Tablo A.1.** Eğitim ayarları (EPyMARL varsayılanlarından farklı olanlar `experiments/marl/train.sh` içinde gerekçeleriyle)
+
+| Ayar | MAPPO | QMIX | MADDPG |
+|---|---|---|---|
+| Eğitim adımı (hedef / son model) | 150 000 / 152 640 | 150 000 / 150 480 | 150 000 / 150 480 |
+| Aynı anda çalışan ortam | 4 | 1 | 1 |
+| Güncelleme başına bölüm | 4 | 16 | 16 |
+| Deneyim belleği (bölüm) | 4 (on-policy) | 250 | 250 |
+| Bölüm başına öğrenme adımı | 1 | 5 | 5 |
+| Güncelleme başına tur | 4 | — | — |
+| Öğrenme oranı | 0,0003 | 0,0005 | 0,0005 |
+| Ağ | GRU, 128 gizli birim | 64 gizli birim (tekrarlayan değil); karıştırma ağı 32 | GRU, 128 gizli birim |
+| Model kayıt aralığı (adım) | 37 440 (13 güncelleme) | 11 520 (16 bölüm) | 11 520 (16 bölüm) |
+| Eğitim süresi (senaryo başına) | ~12 dk | ~3 sa 50 dk (6 koşu aynı anda) | ~3 sa 50 dk (6 koşu aynı anda) |
+
+### A.4 Sonuçlar
+
+Tablo A.2'de toplam gecikme (zaman kaybı + ağa giriş gecikmesi) ve ortalama bekleme verilmiştir; tüm metrikler
+`experiments/marl/results.md` dosyasındadır. Şekil A.1 aynı değerleri senaryo bazında gösterir.
+
+**Tablo A.2.** Sabit, eşik tabanlı ve MARL kontrol: toplam gecikme ve bekleme (sn; seed 11, 22, 33 ortalaması ± std;
+parantez içinde sabit plana göre toplam gecikmedeki iyileşme, pozitif = daha iyi)
+
+| Senaryo | Metrik | Sabit | Eşik tabanlı | MAPPO | QMIX | MADDPG |
+|---|---|---|---|---|---|---|
+| normal | Toplam gecikme | 57,27 ± 3,21 | 56,95 ± 3,09 (+0,5) | 62,38 ± 1,55 (−8,9) | 59,42 ± 4,71 (−3,8) | 177,91 ± 62,81 (−210,7) |
+| | Bekleme | 33,42 ± 2,28 | 33,20 ± 2,23 | 36,79 ± 1,89 | 32,31 ± 5,62 | 153,20 ± 62,32 |
+| main-surge | Toplam gecikme | 206,62 ± 43,28 | 169,23 ± 26,32 (+18,1) | **137,58 ± 49,90 (+33,4)** | 206,65 ± 21,72 (0,0) | 197,75 ± 63,14 (+4,3) |
+| | Bekleme | 151,90 ± 32,32 | 128,40 ± 22,75 | **94,01 ± 36,89** | 153,64 ± 16,92 | 157,61 ± 56,35 |
+| side-inflow | Toplam gecikme | 77,81 ± 22,13 | 61,03 ± 7,72 (+21,6) | 50,42 ± 1,12 (+35,2) | **36,49 ± 0,28 (+53,1)** | 108,25 ± 90,70 (−39,1) |
+| | Bekleme | 51,07 ± 17,05 | 37,87 ± 5,76 | 28,62 ± 0,86 | **14,99 ± 0,24** | 70,64 ± 61,44 |
+
+![Şekil A.1](figures/marl_comparison.png)
+
+**Şekil A.1.** Senaryo bazında toplam gecikme ve ortalama bekleme (seed 11, 22, 33 ortalaması; hata çubukları std)
+
+Yoğun senaryolarda en büyük iyileşmeyi MARL yöntemleri sağlamıştır: main-surge'de MAPPO (toplam gecikmede %33,4),
+side-inflow'da QMIX (%53,1; ortalama beklemede %70,6). Throughput tüm yöntemlerde birbirine yakındır (talep kapasitenin
+altında, Bölüm 7.1); yalnızca MADDPG normal senaryoda daha az aracı yolculuğunu bitirmiştir (270 ± 14 araç/sa, diğerlerinde
+~290).
+
+### A.5 Tartışma
+
+**Tek bir en iyi yöntem yoktur.** Her MARL yöntemi en az bir senaryoda sabit planın gerisinde ya da onunla aynı
+kalmıştır: MAPPO normal senaryoda %8,9, QMIX %3,8 kötüdür; QMIX main-surge'de sabit planla aynı sonucu vermiştir. Eşik
+tabanlı kontrol ise ortalamada hiçbir senaryoda sabit plandan kötü sonuç vermemiş (tek tek koşularda en kötü durum
+main-surge seed 22: beklemede %7,4 kötü; Tablo 7.2), yoğun senaryolarda %18–22 iyileşme sağlamıştır.
+Kural tabanlı yöntemin zayıf yanı kazancın büyüklüğü, güçlü yanı güvenilirliğidir: eğitim gerektirmez, her kararı bir eşik
+ve gerekçeyle açıklanabilir ve trafik seyrekken gereksiz müdahale yapmaz.
+
+**Genelleme.** Modeller yalnızca seed 11 trafiğiyle eğitilmiştir. QMIX'in side-inflow sonuçları üç seed'de neredeyse
+aynıdır (toplam gecikme 36,49 ± 0,28 sn): öğrenilen politika görmediği talebe de uygulanabilmiştir. MADDPG'de ve
+main-surge'de MAPPO'da ise seed'ler arası sapma büyüktür; bu yöntemlerin sonucu talebe daha duyarlıdır.
+
+**Ödül ile hedef metrik arasındaki fark.** QMIX'in main-surge eğitiminde test ödülü belirgin biçimde iyileşmesine rağmen
+(−254'ten −9'a) değerlendirmedeki toplam gecikme sabit planla aynı kalmıştır. Ödül, her kavşağın kendi şeritlerindeki
+beklemedeki değişimi ölçer (A.1); ağa giremeden kuyrukta bekleyen araçları (ağa giriş gecikmesi) ve ana aks boyunca
+kavşaklar arası eşgüdümü doğrudan ölçmez. main-surge'deki gecikmenin önemli bir kısmı bu iki kaynaktan gelir (Bölüm
+7.1). Ağ genelindeki toplam gecikmeyi doğrudan ölçen bir ödül bu farkı azaltabilir.
+
+**MADDPG'nin kararsızlığı.** MADDPG'nin eğitim eğrisi dalgalı olmuş ve değerlendirmede normal senaryoda bile sabit planın
+çok gerisinde kalmıştır (ortalama bekleme 153,20 sn; sabitte 33,42 sn). MADDPG sürekli eylemler için geliştirilmiş bir
+yöntemdir; ayrık faz seçimine uyarlanması ve merkezi eleştirmenin kısa eğitimde kararlı hale gelmemesi bu sonucu
+açıklayabilir.
+
+**Sınırlılıklar.** Her model tek bir eğitim seed'iyle ve hiperparametre ayarı yapılmadan, sınırlı bir bütçeyle (~150 000
+adım) eğitilmiştir; sonuçlar bu yöntemlerin ulaşabileceği performansın alt sınırı olarak görülmelidir. Ayrıca A.1'de
+belirtildiği gibi MARL ajanları gözlemi gecikmesiz alır ve fazları her 5 sn'de seçer; eşik tabanlı sistem ise uçtan uca
+~11,5 sn (yaklaşık 57 simülasyon sn) gecikmeli veri hattı üzerinden, hazır planlar arasında karar verir (Bölüm 7.3).
+MARL'ın avantajının bir kısmı bu farklardan kaynaklanır; aynı ajanlar veri hattına bağlansaydı kazanç azalabilirdi.
 
 ## Kaynakça
 
@@ -633,3 +768,12 @@ Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis i
 9. ClickHouse belgeleri: https://clickhouse.com/docs
 10. Grafana belgeleri: https://grafana.com/docs/grafana/latest/
 11. OpenStreetMap katkıda bulunanlar, OpenStreetMap, https://www.openstreetmap.org (ODbL)
+12. L. N. Alegre, "SUMO-RL," GitHub deposu, 2019. https://github.com/LucasAlegre/sumo-rl
+13. G. Papoudakis, F. Christianos, L. Schäfer, S. V. Albrecht, "Benchmarking Multi-Agent Deep Reinforcement Learning
+    Algorithms in Cooperative Tasks," *NeurIPS Datasets and Benchmarks Track*, 2021.
+14. T. Rashid, M. Samvelyan, C. Schroeder de Witt, G. Farquhar, J. Foerster, S. Whiteson, "QMIX: Monotonic Value Function
+    Factorisation for Deep Multi-Agent Reinforcement Learning," *ICML*, 2018.
+15. R. Lowe, Y. Wu, A. Tamar, J. Harb, P. Abbeel, I. Mordatch, "Multi-Agent Actor-Critic for Mixed Cooperative-Competitive
+    Environments," *NeurIPS*, 2017.
+16. C. Yu, A. Velu, E. Vinitsky, J. Gao, Y. Wang, A. Bayen, Y. Wu, "The Surprising Effectiveness of PPO in Cooperative
+    Multi-Agent Games," *NeurIPS Datasets and Benchmarks Track*, 2022.
