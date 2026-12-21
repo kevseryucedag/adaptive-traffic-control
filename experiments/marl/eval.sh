@@ -35,9 +35,10 @@ for alg in $ALGS; do
       trip="$OUT/${alg}_${sc}_s${seed}_tripinfo.xml"
       sumo_cmd="--tripinfo-output $trip --tripinfo-output.write-unfinished true --tripinfo-output.write-undeparted true"
       # Değerlendirme tek ortamla (episode runner) yapılır: tek SUMO, tek tripinfo dosyası.
+      # buffer_size=1: değerlendirmede deneyim belleği kullanılmaz; MADDPG'nin büyük belleği aksi halde süreci öldürüyor.
       args=(--config="$alg" --env-config=sumo with env_args.net_file="$DATA/inegol.net.xml"
             env_args.route_file="$routes" env_args.sumo_seed="$seed" "env_args.additional_sumo_cmd='$sumo_cmd'"
-            checkpoint_path="$ckpt" evaluate=True test_nepisode=1 runner=episode batch_size_run=1
+            checkpoint_path="$ckpt" evaluate=True test_nepisode=1 runner=episode batch_size_run=1 buffer_size=1
             save_model=False local_results_path="$OUT/runs")
       if [ -n "${DRY:-}" ]; then echo "python src/main.py ${args[*]}"; echo; continue; fi
       [ -f "$rou" ] || { echo "rota dosyası yok: $rou"; exit 1; }
