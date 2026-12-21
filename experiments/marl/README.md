@@ -128,7 +128,7 @@ birer bölüm çalıştırılır; SUMO tripinfo çıktısından ana deneylerle a
 ```bash
 bash ~/marl/eval.sh                 # bulunan tüm modeller (qmix maddpg mappo × 3 senaryo × 3 seed); bölüm başına ~20 sn
 bash ~/marl/eval.sh mappo           # yalnızca mappo
-# Tablo: sabit ve eşik tabanlı kontrol experiments/results/run_metrics.csv'den (analyze.py) eklenir
+# Tablo: sabit ve eşik tabanlı kontrol experiments/final_results/run_metrics.csv'den eklenir (raporun 18 koşusu)
 python $REPO/experiments/marl/eval_summary.py --out ~/marl/eval --md $REPO/experiments/marl/results.md
 # Şekil A.1 (rapor): sabit/eşik/MAPPO/QMIX/MADDPG toplam gecikme ve bekleme grafiği
 python $REPO/experiments/marl/plot_comparison.py --run-metrics $REPO/experiments/final_results/run_metrics.csv \

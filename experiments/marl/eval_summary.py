@@ -1,8 +1,8 @@
 """MARL değerlendirme özeti: tripinfo çıktılarından ana deneylerle aynı metrikler (experiments/tripinfo.py).
 
 eval.sh'nin yazdığı <alg>_<senaryo>_s<seed>_tripinfo.xml dosyalarını okur, algoritma × senaryo için seed ortalaması
-± std hesaplar. experiments/results/run_metrics.csv varsa (analyze.py çıktısı) sabit ve eşik tabanlı adaptif kontrolün
-aynı seed'lerdeki değerlerini de tabloya ekler.
+± std hesaplar. --baseline dosyası varsa (analyze.py çıktısı run_metrics.csv) sabit ve eşik tabanlı adaptif kontrolün
+aynı seed'lerdeki değerlerini de tabloya ekler (varsayılan: raporun nihai sonuçları, experiments/final_results/).
 
 Kullanım (repo kökünden ya da WSL'den):
   python experiments/marl/eval_summary.py --out ~/marl/eval [--md experiments/marl/results.md]
@@ -41,8 +41,8 @@ def fmt(vals):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", default=str(Path.home() / "marl" / "eval"), help="eval.sh çıktı klasörü")
-    p.add_argument("--baseline", default=str(HERE.parent / "results" / "run_metrics.csv"),
-                   help="ana deneylerin koşu metrikleri (analyze.py)")
+    p.add_argument("--baseline", default=str(HERE.parent / "final_results" / "run_metrics.csv"),
+                   help="ana deneylerin koşu metrikleri (analyze.py; yeni koşular için experiments/results/run_metrics.csv)")
     p.add_argument("--end", type=float, default=3600, help="bölüm süresi (sim s)")
     p.add_argument("--md", help="tabloyu bu markdown dosyasına da yaz")
     a = p.parse_args()
