@@ -642,6 +642,45 @@ görmediği trafiktir.
 sistem ise gerçek zamanlı veri hattından geçen 30 sn'lik pencerelerle çalışır (Bölüm 4.5); (2) ajanlar her 5 sn'de faz
 seçerek daha ince bir kontrol yapar, eşik tabanlı sistem ise yalnızca üç hazır plan arasında geçiş yapar.
 
+### A.2 Algoritmalar
+
+#### A.2.1 MAPPO
+
+MAPPO [16], tek ajanlı PPO algoritmasının çok ajanlı sürümüdür ve "merkezi eğitim, merkezi olmayan uygulama" yaklaşımını
+izler: her ajan yalnızca kendi gözlemiyle faz seçer (aktör), eğitim sırasında ise değer fonksiyonu (kritik) tüm ajanların
+ortak durumunu görür. Üç ajan aynı ağı paylaşır; hangi kavşak olduğu gözleme eklenen ajan kimliğiyle ayırt edilir. Ağ,
+128 gizli birimli tekrarlayan (GRU) bir ağdır. Politika güncellemesi kırpılmış PPO hedefiyle (0,2) sınırlanır; bu, tek bir
+güncellemenin politikayı fazla değiştirmesini önler.
+
+MAPPO on-policy bir yöntemdir: yalnızca güncel politikanın topladığı veriyle öğrenir ve veri güncellemeden sonra atılır. Bu
+nedenle her güncelleme aynı anda çalışan 4 bölümün verisiyle yapılmış ve her güncellemede veri üzerinden 4 tur geçilmiştir
+(Tablo A.1). Eğitim senaryo başına 53 güncelleme (152 640 adım) sürmüş ve 4 çekirdekli bir bilgisayarda yaklaşık 12 dk
+tamamlanmıştır. İlk eğitimde kayıt aralığı son güncellemeye denk gelmediği için son model kaydı 106 560. adımda kalmıştır;
+kayıt aralığı 13 güncellemeye (37 440 adım) ayarlanıp eğitim tekrarlanmış ve değerlendirmede son model kullanılmıştır.
+
+### A.3 Eğitim ayarları
+
+**Tablo A.1.** Eğitim ayarları (EPyMARL varsayılanlarından farklı olanlar `experiments/marl/train.sh` içinde gerekçeleriyle)
+
+| Ayar | MAPPO | QMIX | MADDPG |
+|---|---|---|---|
+| Eğitim adımı (hedef / son model) | 150 000 / 152 640 | 150 000 / 150 480 | 150 000 / 150 480 |
+| Aynı anda çalışan ortam | 4 | 1 | 1 |
+| Güncelleme başına bölüm | 4 | 16 | 16 |
+| Deneyim belleği (bölüm) | 4 (on-policy) | 250 | 250 |
+| Bölüm başına öğrenme adımı | 1 | 5 | 5 |
+| Güncelleme başına tur | 4 | — | — |
+| Öğrenme oranı | 0,0003 | … | … |
+| Ağ | GRU, 128 gizli birim | … | … |
+| Model kayıt aralığı (adım) | 37 440 (13 güncelleme) | 11 520 (16 bölüm) | 11 520 (16 bölüm) |
+| Eğitim süresi (senaryo başına) | ~12 dk | … | … |
+
+### A.4 Sonuçlar
+
+- Tablo A.2: Sabit / Eşik tabanlı / MAPPO / QMIX / MADDPG (`experiments/marl/results.md`).
+
+### A.5 Tartışma
+
 ## Kaynakça
 
 1. Yazılım Geliştirme – I Dersi, 2. Proje Dosyası: Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi, 2026.
