@@ -615,8 +615,71 @@ Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis i
 
 ## Ek A. MARL karşılaştırması (ek puan)
 
-- Ortam (sumo-rl / PettingZoo), gözlem, eylem, ödül; MAPPO (A), QMIX ve MADDPG (B).
-- Aynı ağ, rota ve seed'lerle değerlendirme; tablo: Sabit / Eşik tabanlı / MAPPO / QMIX / MADDPG.
+Eşik tabanlı kontrol, çok ajanlı pekiştirmeli öğrenme (MARL) yöntemleri MAPPO, QMIX ve MADDPG ile karşılaştırılmıştır.
+Bu deney ana sistemden bağımsızdır (`experiments/marl/`): Kafka, Spark ve karar servisi kullanılmaz, SUMO doğrudan
+sumo-rl [12] üzerinden çalıştırılır ve algoritmalar EPyMARL [13] çatısında eğitilir. Kurulum ve komutlar
+`experiments/marl/README.md` dosyasındadır.
+
+### A.1 Ortam ve ödül
+
+Ağ, rota dosyaları ve SUMO seed'leri ana deneylerle aynıdır (Bölüm 3, 6). Her trafik ışığı (J1, J2, J3) bir ajandır.
+
+- **Gözlem (kavşak başına):** aktif yeşil fazın one-hot gösterimi, en az yeşil sürenin dolup dolmadığı, gelen her şeridin
+  doluluğu ve duran araç oranı (sumo-rl'ün varsayılan gözlemi).
+- **Eylem:** her 5 sn'de bir sonraki yeşil fazın seçimi. Faz değişirse araya 4 sn sarı girer. Ajanlar fazı doğrudan seçer;
+  eşik tabanlı sistem ise hazır planlar arasında seçim yapar.
+- **Ödül:** gelen şeritlerdeki araçların birikmiş bekleme süresindeki azalma (sumo-rl `diff-waiting-time`); her ajanın
+  ödülü kendi kavşağından hesaplanır.
+
+Karşılaştırmanın adil olması için sumo-rl'ün varsayılanları ana deneylerin kurallarına eşitlenmiştir: sarı süre 4 sn
+(varsayılan 2), en az yeşil süre 10 sn (5), en çok yeşil süre 60 sn (50) ve takılan araçların 300 sn sonra ışınlanması
+(varsayılanda kapalı). Her senaryo için ayrı bir model, seed 11 rotalarıyla yaklaşık 150 bin adım (≈210 bölüm × 720 karar)
+eğitilmiştir. Değerlendirmede son kaydedilen model seed 11, 22 ve 33 ile birer bölüm çalıştırılmış ve metrikler ana
+deneylerdeki gibi SUMO tripinfo çıktısından hesaplanmıştır (Bölüm 6.3). Seed 11 modelin eğitim trafiğidir; 22 ve 33
+görmediği trafiktir.
+
+İki fark yorumlanırken dikkate alınmalıdır: (1) MARL ajanları gözlemi doğrudan simülasyondan anında alır, eşik tabanlı
+sistem ise gerçek zamanlı veri hattından geçen 30 sn'lik pencerelerle çalışır (Bölüm 4.5); (2) ajanlar her 5 sn'de faz
+seçerek daha ince bir kontrol yapar, eşik tabanlı sistem ise yalnızca üç hazır plan arasında geçiş yapar.
+
+### A.2 Algoritmalar
+
+#### A.2.1 MAPPO
+
+MAPPO [16], tek ajanlı PPO algoritmasının çok ajanlı sürümüdür ve "merkezi eğitim, merkezi olmayan uygulama" yaklaşımını
+izler: her ajan yalnızca kendi gözlemiyle faz seçer (aktör), eğitim sırasında ise değer fonksiyonu (kritik) tüm ajanların
+ortak durumunu görür. Üç ajan aynı ağı paylaşır; hangi kavşak olduğu gözleme eklenen ajan kimliğiyle ayırt edilir. Ağ,
+128 gizli birimli tekrarlayan (GRU) bir ağdır. Politika güncellemesi kırpılmış PPO hedefiyle (0,2) sınırlanır; bu, tek bir
+güncellemenin politikayı fazla değiştirmesini önler.
+
+MAPPO on-policy bir yöntemdir: yalnızca güncel politikanın topladığı veriyle öğrenir ve veri güncellemeden sonra atılır. Bu
+nedenle her güncelleme aynı anda çalışan 4 bölümün verisiyle yapılmış ve her güncellemede veri üzerinden 4 tur geçilmiştir
+(Tablo A.1). Eğitim senaryo başına 53 güncelleme (152 640 adım) sürmüş ve 4 çekirdekli bir bilgisayarda yaklaşık 12 dk
+tamamlanmıştır. İlk eğitimde kayıt aralığı son güncellemeye denk gelmediği için son model kaydı 106 560. adımda kalmıştır;
+kayıt aralığı 13 güncellemeye (37 440 adım) ayarlanıp eğitim tekrarlanmış ve değerlendirmede son model kullanılmıştır.
+
+### A.3 Eğitim ayarları
+
+**Tablo A.1.** Eğitim ayarları (EPyMARL varsayılanlarından farklı olanlar `experiments/marl/train.sh` içinde gerekçeleriyle)
+
+| Ayar | MAPPO | QMIX | MADDPG |
+|---|---|---|---|
+| Eğitim adımı (hedef / son model) | 150 000 / 152 640 | 150 000 / 150 480 | 150 000 / 150 480 |
+| Aynı anda çalışan ortam | 4 | 1 | 1 |
+| Güncelleme başına bölüm | 4 | 16 | 16 |
+| Deneyim belleği (bölüm) | 4 (on-policy) | 250 | 250 |
+| Bölüm başına öğrenme adımı | 1 | 5 | 5 |
+| Güncelleme başına tur | 4 | — | — |
+| Öğrenme oranı | 0,0003 | … | … |
+| Ağ | GRU, 128 gizli birim | … | … |
+| Model kayıt aralığı (adım) | 37 440 (13 güncelleme) | 11 520 (16 bölüm) | 11 520 (16 bölüm) |
+| Eğitim süresi (senaryo başına) | ~12 dk | … | … |
+
+### A.4 Sonuçlar
+
+- Tablo A.2: Sabit / Eşik tabanlı / MAPPO / QMIX / MADDPG (`experiments/marl/results.md`).
+
+### A.5 Tartışma
 
 ## Kaynakça
 

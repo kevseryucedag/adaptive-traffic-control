@@ -27,10 +27,11 @@ RESULTS=${RESULTS:-$HOME/marl/results}    # her koşu kendi klasörüne: <alg>_<
 #   batch_size 16     : öğrenme adımı başına 16 bölüm (varsayılan 32); 5 × 16 ile bölüm süresi ~25 → ~45 sn
 #                       → ~1050 öğrenme adımı (varsayılan ayarlarla ~210 olurdu)
 #   buffer_size 250   : varsayılan QMIX 5000 / MADDPG 50000 bölüm; tüm eğitim (~210 bölüm) sığar, bellek ~1 GB/koşu
-#   save_model        : değerlendirme için her 50k adımda model kaydı
+#   save_model_interval 11520 = 16 bölüm × 720 adım: eğitim 209. bölümde (150480 adım) biter; kayıtlar 1., 17., …,
+#                       209. bölümde olur, son model kaydedilir
 #   test_nepisode 1   : ortam belirlenimci (aynı rota, aynı SUMO seed'i); test bölümü tek koşu
 #   OMP_NUM_THREADS 1 : 6 koşu aynı anda çalışırken işlemciyi paylaşmak için
-HP="t_max=$T_MAX train_iters=5 batch_size=16 buffer_size=250 save_model=True save_model_interval=50000 \
+HP="t_max=$T_MAX train_iters=5 batch_size=16 buffer_size=250 save_model=True save_model_interval=11520 \
 test_interval=20000 test_nepisode=1 log_interval=10000 runner_log_interval=10000 learner_log_interval=10000"
 
 # MAPPO (on-policy): her güncelleme, aynı anda çalışan batch_size_run bölümün verisiyle yapılır ve bellek boşaltılır
