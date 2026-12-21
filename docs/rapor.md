@@ -727,7 +727,8 @@ altında, Bölüm 7.1); yalnızca MADDPG normal senaryoda daha az aracı yolculu
 
 **Tek bir en iyi yöntem yoktur.** Her MARL yöntemi en az bir senaryoda sabit planın gerisinde ya da onunla aynı
 kalmıştır: MAPPO normal senaryoda %8,9, QMIX %3,8 kötüdür; QMIX main-surge'de sabit planla aynı sonucu vermiştir. Eşik
-tabanlı kontrol ise hiçbir senaryoda sabit plandan kötü sonuç vermemiş, yoğun senaryolarda %18–22 iyileşme sağlamıştır.
+tabanlı kontrol ise ortalamada hiçbir senaryoda sabit plandan kötü sonuç vermemiş (tek tek koşularda en kötü durum
+main-surge seed 22: beklemede %7,4 kötü; Tablo 7.2), yoğun senaryolarda %18–22 iyileşme sağlamıştır.
 Kural tabanlı yöntemin zayıf yanı kazancın büyüklüğü, güçlü yanı güvenilirliğidir: eğitim gerektirmez, her kararı bir eşik
 ve gerekçeyle açıklanabilir ve trafik seyrekken gereksiz müdahale yapmaz.
 
