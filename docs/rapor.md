@@ -603,11 +603,15 @@ depoya eklenmiştir. Gerçek trafik sayım verisi kullanılmamıştır; trafik t
 | Apache Spark Structured Streaming (PySpark) | 3.5.5 | Pencere tabanlı akış analizi |
 | ClickHouse | 25.8 | Zaman serisi depolama, Kafka Engine ile veri alımı |
 | Grafana + grafana-clickhouse-datasource | 12.2.0 | Gerçek zamanlı izleme paneli |
-| Python | 3.11 (servisler), 3.10+ (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
+| Python | 3.11 (servisler, MARL ortamı), 3.10+ (deney ve analiz betikleri) | Sim runner, karar servisi, betikler |
 | confluent-kafka | 2.16.2 | Sim runner ve karar servisi Kafka istemcisi |
 | kafka-python | 2.0.2 | Spark ilerleme bilgisinin (`spark.progress`) Kafka'ya yazılması |
 | PyYAML | 6.0.2 | Yapılandırma dosyalarının okunması |
-| matplotlib | 3.11.2 | Sonuç grafikleri (`experiments/analyze.py`) |
+| matplotlib | 3.11.2 | Sonuç grafikleri (`experiments/analyze.py`, `experiments/marl/plot_comparison.py`) |
+| sumo-rl [12] | 1.4.5 | SUMO'nun çok ajanlı öğrenme ortamı olarak kullanılması (Ek A) |
+| EPyMARL [13] | commit fe272a3 | MAPPO, QMIX ve MADDPG eğitimi ve değerlendirmesi (Ek A) |
+| PyTorch | 2.16.0 (CPU) | Ajan ağları (Ek A) |
+| PettingZoo / Gymnasium | 1.24.3 / 1.4.0 | Çok ajanlı ortam arayüzü (Ek A) |
 | Docker Desktop / Docker Compose | — | Tüm servislerin tek komutla çalıştırılması |
 
 Kullanılan araçların belgeleri Kaynakça [6]–[10]'da verilmiştir. Servis imajlarının sürümleri `.env` dosyasında sabitlenmiştir (`KAFKA_IMAGE`, `SPARK_IMAGE`, `CLICKHOUSE_IMAGE`,
