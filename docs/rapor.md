@@ -1,24 +1,4 @@
-# Adaptif Trafik Sinyal Kontrolü — Final Raporu (taslak)
-
-> **Şablon.** Proje dokümanı Bölüm 9'daki zorunlu bölümler ve görev planındaki (Plan §5) yazar dağılımıyla hazırlanmıştır.
-> Her bölümün altındaki maddeler yazılacakların hatırlatıcısıdır; yazılınca silinir. Teslim: PDF, 25 Aralık 2026.
-> Sonuçlar yalnızca ekran görüntüsü olarak verilmez; sabit ve adaptif kontrolü karşılaştıran tablo ve grafiklerle desteklenir.
-> Repo dosyalarında isim/numara yoktur; kapak bilgileri PDF'e ayrıca eklenir.
-
-| # | Bölüm | Yazar | Kontrol eden |
-|---|---|---|---|
-| 1 | Problem tanımı ve amaç | A | B |
-| 2 | Seçilen gerçek konum | A | B |
-| 3 | Veri / senaryo hazırlama süreci | A | B |
-| 4 | Yazılım mimarisi ve veri akışı | B (çizim ortak) | A |
-| 5 | Eşik (threshold) mantığı | A | B |
-| 6 | Deneysel tasarım | B | A |
-| 7 | Sonuçlar | B | A |
-| 8 | Tartışma | Ortak | Ortak |
-| 9 | Kullanılan harita, veri kaynağı ve üçüncü taraf kütüphaneler | B | A |
-| Ek | MARL karşılaştırması (ek puan) | A (MAPPO) + B (QMIX, MADDPG) | Karşılıklı |
-
----
+# Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi — Final Raporu
 
 ## Özet
 
