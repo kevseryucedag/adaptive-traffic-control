@@ -1,24 +1,4 @@
-# Adaptif Trafik Sinyal Kontrolü — Final Raporu (taslak)
-
-> **Şablon.** Proje dokümanı Bölüm 9'daki zorunlu bölümler ve görev planındaki (Plan §5) yazar dağılımıyla hazırlanmıştır.
-> Her bölümün altındaki maddeler yazılacakların hatırlatıcısıdır; yazılınca silinir. Teslim: PDF, 25 Aralık 2026.
-> Sonuçlar yalnızca ekran görüntüsü olarak verilmez; sabit ve adaptif kontrolü karşılaştıran tablo ve grafiklerle desteklenir.
-> Repo dosyalarında isim/numara yoktur; kapak bilgileri PDF'e ayrıca eklenir.
-
-| # | Bölüm | Yazar | Kontrol eden |
-|---|---|---|---|
-| 1 | Problem tanımı ve amaç | A | B |
-| 2 | Seçilen gerçek konum | A | B |
-| 3 | Veri / senaryo hazırlama süreci | A | B |
-| 4 | Yazılım mimarisi ve veri akışı | B (çizim ortak) | A |
-| 5 | Eşik (threshold) mantığı | A | B |
-| 6 | Deneysel tasarım | B | A |
-| 7 | Sonuçlar | B | A |
-| 8 | Tartışma | Ortak | Ortak |
-| 9 | Kullanılan harita, veri kaynağı ve üçüncü taraf kütüphaneler | B | A |
-| Ek | MARL karşılaştırması (ek puan) | A (MAPPO) + B (QMIX, MADDPG) | Karşılıklı |
-
----
+# Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi — Final Raporu
 
 ## Özet
 
@@ -73,6 +53,10 @@ yakın kavşaklarda bir kavşakta oluşan kuyruk komşu kavşağın yaklaşımı
 | J2 | Nuri Doğrul Cd. – Yenişehir Cd. – Ankara Cd. | 40.07990, 29.51424 | Ana aks: Nuri Doğrul Cd. (iki yön). Güney kolu servis yolu olduğu için yan yol fazı yoktur. |
 | J3 | Ankara Cd. – Mesudiye Cd. | 40.07985, 29.51715 | Ana aks: Nuri Doğrul Cd. (doğuya), Ankara Cd. (batıya). Yan yollar: Aygen Sk., Mesudiye Cd., Osmanbey Cd. |
 
+![Şekil 2.1](figures/location_osm.png)
+
+**Şekil 2.1.** Seçilen kavşaklar OpenStreetMap üzerinde (turuncu nokta: kavşaktaki trafik ışığı) [11]
+
 Kavşaklar arası yaklaşık mesafe J1 → J2 ≈ 380 m, J2 → J3 ≈ 250 m'dir. Harita alanı (bbox: batı 29.5073, güney 40.0776,
 doğu 29.5197, kuzey 40.0823) yaklaşık 1 km × 520 m'dir; yoğun senaryolarda kuyrukların ağ dışına taşmaması için her
 kavşağın dış kollarında en az ~200 m pay bırakılmıştır.
@@ -94,7 +78,11 @@ OSM verisi SUMO [2], [6] `netconvert` (1.28.0) ile simülasyon ağına dönüşt
 `sim/network/inegol.netccfg` dosyasında saklanır; başlıcaları sinyalize kavşakların OSM ışık noktalarından tahmin
 edilmesi (`--tls.guess-signals`), bölünmüş yollardaki parçalı kavşak ve ışıkların birleştirilmesi (`--tls.join`,
 `--junctions.join`), yaya geçidi gibi basit ışıkların atılması (`--tls.discard-simple`) ve gereksiz geometrinin
-temizlenmesidir. Üretilen ağda tam olarak üç trafik ışığı vardır ve bunlar J1, J2, J3 kavşaklarına karşılık gelir.
+temizlenmesidir. Üretilen ağda tam olarak üç trafik ışığı vardır ve bunlar J1, J2, J3 kavşaklarına karşılık gelir (Şekil 3.1).
+
+![Şekil 3.1](figures/sumo_network.png)
+
+**Şekil 3.1.** OSM verisinden üretilen SUMO ağı (yaklaşık 1 km × 520 m; açık gri çizgiler yaya ve servis yolları)
 
 ### 3.2 Dedektörler ve yaklaşım yönleri
 
@@ -162,7 +150,7 @@ simülasyon, Spark, karar servisi ve Grafana kodunda hiçbir değişiklik gerekm
 
 Izgarada `main-surge` senaryosu adaptif modda çalıştırıldığında sistem uçtan uca çalışmış (12 dedektör, saniyede 60 kayıt,
 gönderim hatası yok). J1 1981. sn'de `main-long-green` planına geçmiş, yoğunluk bittikten sonra 2377. sn'de sabit plana
-dönmüştür (Şekil 3.1). Geçiş, yoğunluğun başlangıcından (1200. sn) çok sonra, bitişinden (2100. sn) yaklaşık 2 dk önce
+dönmüştür (Şekil 3.2). Geçiş, yoğunluğun başlangıcından (1200. sn) çok sonra, bitişinden (2100. sn) yaklaşık 2 dk önce
 gelmiştir. Bu deneyde bir bulgu da ortaya çıkmıştır: ızgaranın 60 sn'lik döngüsü 30 sn'lik analiz pencereleriyle
 hizalandığından, kapasitenin altındaki yoğunluklarda (600 ve 900 araç/sa) kırmızıya denk gelen pencere `medium`, yeşile
 denk gelen pencere `low` düzeyinde kalmış ve art arda yoğun pencere oluşmamıştır. Karar servisi bunu doğru biçimde kalıcı
@@ -171,9 +159,9 @@ kuyruk her döngüde kısmen boşaldığı sürece sürmüş ve kararı geciktir
 art arda yoğun kalmıştır. Bu, sabit 30 sn'lik pencerenin döngü süresinin tam katı olan ağlarda tepki süresini uzattığını
 gösterir; pencere süresi ya da ardışık pencere sayısı döngüye göre seçilerek iyileştirilebilir (Bölüm 8).
 
-![Şekil 3.1](figures/grid_plan_timeline.png)
+![Şekil 3.2](figures/grid_plan_timeline.png)
 
-**Şekil 3.1.** İkinci ağda (3×1 ızgara) sinyal planı zaman çizelgesi ve kontrol kararları (`docs/figures/grid_plan_timeline.png`)
+**Şekil 3.2.** İkinci ağda (3×1 ızgara) sinyal planı zaman çizelgesi ve kontrol kararları (`docs/figures/grid_plan_timeline.png`)
 
 ## 4. Yazılım mimarisi ve veri akışı
 
