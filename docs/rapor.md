@@ -183,6 +183,8 @@ yapılandırması `config/` klasöründeki YAML dosyalarından ve `.env` dosyas�
 Mesaj biçimleri, topic adları ve tablo şemaları ekip tarafından ortak bir arayüz sözleşmesinde (`docs/contracts.md`)
 sabitlenmiş ve her değişiklik sürüm numarasıyla kayda geçirilmiştir.
 
+![Şekil 4.1](architecture.png)
+
 **Şekil 4.1.** Sistem mimarisi ve veri akışı (`docs/architecture.png`)
 
 ### 4.1 Bileşenler
