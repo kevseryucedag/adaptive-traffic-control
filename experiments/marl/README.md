@@ -93,15 +93,48 @@ for sc in normal main-surge side-inflow; do
 done
 cp $R/network/inegol.net.xml ~/marl/inegol/
 
-# QMIX + MADDPG × 3 senaryo = 6 koşu aynı anda, arka planda (~3–3,5 saat); MAPPO için: train.sh mappo
+# Betikleri Linux tarafına kopyalayın: eğitim sürerken repoda dal değiştirmek betiği etkilemez
+cp $REPO/experiments/marl/{train.sh,eval.sh,eval_summary.py} ~/marl/
+cp $REPO/experiments/marl/sumo.yaml ~/marl/epymarl/src/config/envs/
+
+# QMIX + MADDPG × 3 senaryo = 6 koşu aynı anda, arka planda (~3–3,5 saat)
 mkdir -p ~/marl/logs
-nohup bash $REPO/experiments/marl/train.sh > ~/marl/logs/train.log 2>&1 &
+nohup bash ~/marl/train.sh > ~/marl/logs/train.log 2>&1 &
+# MAPPO: 3 senaryo sırayla (her biri ~12 dk; 4 çekirdek / 7 GB bellekte ölçüldü)
+nohup bash ~/marl/train.sh mappo > ~/marl/logs/train_mappo.log 2>&1 &
 tail -f ~/marl/logs/<alg>_<senaryo>.log      # ilerleme (t_env, return_mean, test_return_mean)
+
+# Bitince: son modelin kaydedildiğini kontrol edin (QMIX/MADDPG 150480, MAPPO 152640)
+ls ~/marl/results/<alg>_<senaryo>/models/*/
 ```
 
 Hiperparametreler ve gerekçeleri `train.sh` içindedir. Önemli olan: EPyMARL bölüm başına tek öğrenme adımı atar; 720 adımlık
 bölümlerle 150k adımda yalnızca ~210 öğrenme adımı olurdu. `train_iters=5` ve `batch_size=16` ile ~1050 öğrenme adımı
 yapılır; bölüm süresi ~25 sn'den ~45 sn'ye çıkar (MADDPG ile ölçüldü).
+
+MAPPO on-policy olduğu için ayarları farklıdır: her güncelleme aynı anda çalışan 4 bölümün verisiyle yapılır
+(`runner=parallel batch_size_run=4`), bölüm başına öğrenme adımı 1'dir ve MAPPO her güncellemede kendi içinde 4 tur
+yapar. Kayıt aralıkları son modelin kaydedileceği şekilde seçilmiştir (QMIX/MADDPG 11520 = 16 bölüm, MAPPO 37440 = 13 tur);
+aksi halde son kayıt eğitimin ortasında kalabilir.
+
+**Adil karşılaştırma ayarları** (`sumo.yaml`): sarı süre 4 sn, en az yeşil süre 10 sn, en çok yeşil süre 60 sn ve takılan
+araçların 300 sn sonra ışınlanması ana deneylerle aynıdır (sumo-rl varsayılanları 2 / 5 / 50 sn ve ışınlanma kapalı).
+
+## Değerlendirme
+
+Her algoritma × senaryo için son kaydedilen model, ana deneylerle aynı rota dosyaları ve SUMO seed'leriyle (11, 22, 33)
+birer bölüm çalıştırılır; SUMO tripinfo çıktısından ana deneylerle aynı metrikler hesaplanır (`experiments/tripinfo.py`).
+
+```bash
+bash ~/marl/eval.sh                 # bulunan tüm modeller (qmix maddpg mappo × 3 senaryo × 3 seed); bölüm başına ~20 sn
+bash ~/marl/eval.sh mappo           # yalnızca mappo
+# Tablo: sabit ve eşik tabanlı kontrol experiments/results/run_metrics.csv'den (analyze.py) eklenir
+python $REPO/experiments/marl/eval_summary.py --out ~/marl/eval --md $REPO/experiments/marl/results.md
+```
+
+Değerlendirme tek ortamla yapılır (`runner=episode`); deneyim belleği kullanılmaz (`buffer_size=1`, MADDPG'nin belleği
+aksi halde süreci durdurur). Sonuçlar: [`results.md`](results.md). Seed 11 eğitim trafiğidir; 22 ve 33 modelin görmediği
+trafiktir.
 
 ## Notlar
 
@@ -111,9 +144,4 @@ yapılır; bölüm süresi ~25 sn'den ~45 sn'ye çıkar (MADDPG ile ölçüldü)
 - `env_args.time_limit` = `num_seconds` / `delta_time` olmalıdır (3600 sn ve 5 sn → 720).
 - Deneyim belleği bölüm sayısı × `time_limit` boyutunda ayrılır; uzun bölümlerde `buffer_size` küçük tutulmalıdır.
 - 2×2 örnek ağda bir bölüm (300 sn) ~3 sn sürer; İnegöl ağında 3600 sn'lik bir bölümün ~1 dk sürmesi beklenir.
-- Sonuçlar `~/marl/epymarl/results/` altına yazılır (repoya girmez).
-
-## İnegöl ağı
-
-Yapılacak: İnegöl ağı ve side-inflow rotalarıyla eğitim, seed 11/22/33 değerlendirmesi ve `experiments/tripinfo.py` ile
-ana deneylerle aynı metrikler.
+- Modeller `~/marl/results/<alg>_<senaryo>/`, değerlendirme çıktıları `~/marl/eval/` altına yazılır (repoya girmez).
