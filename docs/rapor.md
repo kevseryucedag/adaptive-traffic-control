@@ -13,6 +13,8 @@ ana aks ani talep artışı ve yan yol katılımı senaryoları, sabit ve adapti
 karşılaştırılmıştır. Adaptif kontrol yoğun senaryolarda toplam gecikmeyi %18,1 ve %21,6, ortalama beklemeyi %15,5 ve %25,8
 azaltmış; normal trafikte fark %2'nin altında kalmıştır. Analiz katmanı gecikmesi yaklaşık 2,5 sn, ölçümden kararın
 uygulanmasına kadar geçen uçtan uca gecikmenin medyanı 11,5 sn'dir; 712.602 kaydın hiçbiri kaybolmamıştır.
+Ek olarak, aynı ağ ve senaryolarda üç çok ajanlı pekiştirmeli öğrenme algoritması (MAPPO, QMIX, MADDPG) eğitilerek eşik
+tabanlı kontrolle karşılaştırılmıştır (Ek A).
 
 ## 1. Problem tanımı ve amaç
 
